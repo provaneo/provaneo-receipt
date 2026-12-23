@@ -15,3 +15,8 @@ serde_json = { version = "1", features = ["float_roundtrip"] }
 sha2 = "0.10"
 p256 = { version = "0.13", features = ["ecdsa"] }
 base64 = "0.22"
+
+# Release binaries carry no path from the machine that built them, and no symbols that
+# would carry one. Smaller downloads, and nothing about the builder travels with them.
+[profile.release]
+strip = true

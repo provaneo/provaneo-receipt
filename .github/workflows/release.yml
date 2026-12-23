@@ -35,7 +35,10 @@ jobs:
         run: rustup target add ${{ matrix.target }}
 
       - name: Build
-        run: cargo build --release --locked -p receipt-cli --target ${{ matrix.target }}
+        shell: bash
+        run: |
+          RUSTFLAGS="--remap-path-prefix=$HOME/.cargo=/cargo --remap-path-prefix=$PWD=/src" \
+            cargo build --release --locked -p receipt-cli --target ${{ matrix.target }}
 
       - name: Check the binary against the published vectors
         shell: bash
