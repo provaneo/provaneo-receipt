@@ -237,7 +237,11 @@ fn chain(r: &Receipt, segment: Option<&[Receipt]>) -> Check {
             check = check.note("the receipt being verified is not part of this segment");
         }
     }
-    if segment.first().and_then(Receipt::prev_hash) == Some(digest::GENESIS) {
+    // Only worth saying when the segment held up. After a failure it reads as though the
+    // reader is still reassuring you about something.
+    if check.state == State::Ok
+        && segment.first().and_then(Receipt::prev_hash) == Some(digest::GENESIS)
+    {
         check = check.note("the segment starts at the genesis digest");
     }
     check

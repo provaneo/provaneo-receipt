@@ -20,6 +20,10 @@ implementation never has to read our code.
 - [How checking one works, in your browser](https://provaneo.com/verify/)
 - [Why any of this exists](https://provaneo.com)
 
+New to this? [Checking a receipt, step by step](docs/checking-a-receipt.md) goes from the
+download to a checked record, on Windows, macOS or Linux, and explains every line of the
+result.
+
 ## Try it in two minutes
 
 Download the reader from the [releases page](https://github.com/provaneo/provaneo-receipt/releases),
@@ -89,11 +93,12 @@ version; until then, and on any other platform, `cargo build --release -p receip
 produces the same reader from the same source, and the JavaScript implementation under
 `js/` needs nothing but Node.
 
-The binaries are not code-signed, so Windows will say the publisher is unknown and ask
-you to confirm. `SHA256SUMS` in the release carries the digest of every archive, and the
-workflow that built them is in `.github/workflows/release.yml`: it builds from the tag,
-proves the binary both passes a good receipt and catches an edited one before packaging
-it, and does nothing else.
+The binaries are not code-signed yet, so Windows will say the publisher is unknown and
+ask you to confirm; [the guide](docs/checking-a-receipt.md) has the steps.
+`SHA256SUMS` in the release carries the digest of every archive, and the workflow that
+built them is in `.github/workflows/release.yml`: it builds from the tag, proves the
+binary both passes a good receipt and catches an edited one before packaging it, and does
+nothing else.
 
 ## From source, and the ways it fails
 
