@@ -1,0 +1,97 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux-x86_64
+            os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+          - name: macos-arm64
+            os: macos-latest
+            target: aarch64-apple-darwin
+          - name: macos-x86_64
+            os: macos-13
+            target: x86_64-apple-darwin
+          - name: windows-x86_64
+            os: windows-latest
+            target: x86_64-pc-windows-msvc
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Add the target
+        run: rustup target add ${{ matrix.target }}
+
+      - name: Build
+        run: cargo build --release --locked -p receipt-cli --target ${{ matrix.target }}
+
+      - name: Check the binary against the published vectors
+        shell: bash
+        run: |
+          bin="target/${{ matrix.target }}/release/provaneo"
+          [ -f "$bin" ] || bin="$bin.exe"
+          "$bin" verify vectors/receipt/example-signed.json \
+            --trust-root vectors/trust-root.json \
+            --chain vectors/chain/segment.json \
+            --checkpoint vectors/anchor/checkpoint.json
+
+      - name: Package
+        shell: bash
+        run: |
+          dir="provaneo-${{ github.ref_name }}-${{ matrix.name }}"
+          mkdir "$dir"
+          if [ -f "target/${{ matrix.target }}/release/provaneo.exe" ]; then
+            cp "target/${{ matrix.target }}/release/provaneo.exe" "$dir/"
+          else
+            cp "target/${{ matrix.target }}/release/provaneo" "$dir/"
+          fi
+          cp README.md SPEC.md LICENSE NOTICE "$dir/"
+          cp -r vectors "$dir/vectors"
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            7z a -tzip "$dir.zip" "$dir" > /dev/null
+          else
+            tar -czf "$dir.tar.gz" "$dir"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: |
+            provaneo-*.tar.gz
+            provaneo-*.zip
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Checksums
+        working-directory: dist
+        run: sha256sum provaneo-* > SHA256SUMS
+
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ github.ref_name }}" dist/* \
+            --title "${{ github.ref_name }}" \
+            --notes-file .github/release-notes.md
