@@ -48,11 +48,11 @@ missing one.
 | `tenant_id` | string | Opaque tenant identifier. Never a customer name. |
 | `sequence` | integer | Per-tenant monotonic position, assigned where the chain is assembled. |
 | `prev_hash` | string | `sha256:` and the digest of the previous receipt's canonical form. The first receipt in a chain carries the genesis digest of section 6. |
-| `principal` | object | The human. `type` (`human`, `scheduled`, `system`), `subject`, `idp`, `email_hash`, `delegation_id`, `delegated_at`. Where no human is behind the action, `type` is `system`, and that absence is itself the finding. |
+| `principal` | object | The human. `type` (`human`, `scheduled`, `system`), `subject`, `idp`, `email_hash`, `delegation_id`, `delegated_at`. `email_hash` is keyed per tenant, never a bare digest of the address, and is still personal data. Where no human is behind the action, `type` is `system`, and that absence is itself the finding. |
 | `agent` | object | `id` (SPIFFE identifier where available, otherwise a stable name), `name`, `version`, `build_digest`, `runtime`. |
 | `invocation` | object | `chain` (ordered hops, each `hop`, `actor`, and `receipt_id` where that hop was itself recorded), `trigger`, `session_id`, `trace_id` in W3C trace context form. |
 | `action` | object | `protocol` with its revision, `transport`, `tool`, `tool_digest`, `params_hash`, `params_schema_hash`, `selectors`, `resource`. |
-| `policy` | object | `bundle_id`, `bundle_digest`, `decision`, `matched`, `engine`, `evaluated_in_us`, `mode`, `fail_mode`. |
+| `policy` | object | `bundle_id`, `bundle_digest`, `decision`, `matched`, `engine`, `evaluated_in_us`, `mode`, `fail_mode`. `mode` is `enforced` or `observed`, and it decides whether `decision` was applied. In `observed` mode a `deny` is recorded and not acted on, so a denied decision can sit beside a succeeded outcome: that pairing is the finding, not a contradiction. `fail_mode` is the configured behaviour when policy cannot be evaluated at all, and says nothing about a decision that was reached. |
 | `outcome` | object | `status` (`succeeded`, `failed`, `unknown`), `code`, `latency_ms`, `error_class`. |
 | `estate` | string | The system the action landed in. The join key for revocation. |
 | `signature` | object | Detached. See section 5. |
@@ -180,7 +180,12 @@ Leaves are in sequence order. Where a level has an odd number of nodes, the last
 promoted unchanged to the next level.
 
 The `anchor` member carries `checkpoint_id`, `log`, `entry_type`, `index`, `logged_at`
-and `inclusion_proof`. The proof carries `leaf_index`, `tree_size`, `root` and `path`,
+and `inclusion_proof`. `index` is the receipt's position in the log as a whole, while
+`leaf_index` and `tree_size` are its position within the tree the checkpoint covers, so
+the two are unrelated numbers and a small `leaf_index` beside a large `index` is correct.
+`entry_type` names the entry format used when the checkpoint is mirrored to a public
+transparency log, and does not change the leaf hashing above, which is always taken over
+the receipt digest. The proof carries `leaf_index`, `tree_size`, `root` and `path`,
 where each step of the path is `{ "side": "left" | "right", "hash": "sha256:..." }` and
 `side` says which side the sibling sits on.
 

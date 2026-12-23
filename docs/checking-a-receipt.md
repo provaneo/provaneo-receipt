@@ -86,6 +86,12 @@ The last two lines say that the output states what was checked, and that it is n
 statement that the recorded action was correct, permitted or compliant. That is the
 boundary of what any signature can tell you, and it is printed every time on purpose.
 
+One thing in the sample catches people out. Its policy section says the decision was
+`deny`, while the outcome says the action succeeded. Both are true. The policy was running
+in `observed` mode, which records a decision without acting on it, so the refund went
+through against a rule that would have stopped it. A receipt reports what happened rather
+than what should have, and that gap is exactly the kind of thing it exists to show.
+
 ## 6. Break it on purpose
 
 Checking that a good record passes only proves half of it. The archive carries a copy of

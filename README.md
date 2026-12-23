@@ -146,10 +146,12 @@ format, and the diff says so.
 
 ## Contributing
 
-Code contributions are not being accepted yet, because how they are licensed has not been
-settled, and that is a decision better made once than revisited. Issues are welcome, and
-the most useful one is a reader of your own that disagrees with the vectors: that is
-either a bug in the vectors or a gap in the specification, and both matter.
+Code contributions are not being accepted yet. When they are, a signed contributor
+agreement will be required, so that there is a clear record of who granted what, and the
+text will be the Apache Individual Contributor License Agreement with only the names
+changed. Issues are welcome in the meantime, and the most useful one is a reader of your
+own that disagrees with the vectors: that is either a bug in the vectors or a gap in the
+specification, and both matter.
 
 The two private keys under `vectors/keys` are test keys, published deliberately, so that
 nobody needs to be given anything to verify what is here. They sign the samples in this
