@@ -1,0 +1,32 @@
+{
+  "issued_at": "2026-12-23T00:00:00Z",
+  "keys": [
+    {
+      "alg": "ecdsa-p256-sha256",
+      "key_id": "ten_8f2c1a/2026-12",
+      "not_after": "2027-03-01T00:00:00Z",
+      "not_before": "2026-12-01T00:00:00Z",
+      "public_key": {
+        "crv": "P-256",
+        "kty": "EC",
+        "x": "WjesB9vByVImegWDi-cwWl4JjecM39Gl55ivm767Vvk",
+        "y": "NL-FBgltJZ-3u28ZHWf5Urvep-GN00rglPXkjTweDvE"
+      },
+      "tenant_id": "ten_8f2c1a"
+    }
+  ],
+  "logs": [
+    {
+      "alg": "ecdsa-p256-sha256",
+      "log": "provaneo-test-log",
+      "origin": "vectors/anchor/checkpoint.json",
+      "public_key": {
+        "crv": "P-256",
+        "kty": "EC",
+        "x": "UFZKfD08l9N7l-70bllQcqi8rp2wK5u_HkHCoUUfhXE",
+        "y": "cw03tYV3vV8HWYvH0OYB4dqamO3fGXZFc_MlIxZ04vc"
+      }
+    }
+  ],
+  "schema": "trust-root/v1"
+}

@@ -1,0 +1,255 @@
+//! The conformance suite. It runs against the published vectors, which is the same way
+//! a third party runs it against an implementation of their own.
+
+use receipt_core::{anchor, digest, jcs, keys, verify, Receipt};
+use serde_json::Value;
+use std::fs;
+
+fn vectors(path: &str) -> String {
+    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../vectors/");
+    fs::read_to_string(format!("{root}{path}")).unwrap_or_else(|e| panic!("{path}: {e}"))
+}
+
+fn trust_root() -> keys::TrustRoot {
+    keys::TrustRoot::from_json(&vectors("trust-root.json")).expect("trust root")
+}
+
+fn segment() -> Vec<Receipt> {
+    let items: Vec<Value> = serde_json::from_str(&vectors("chain/segment.json")).expect("segment");
+    items.into_iter().map(|v| Receipt { value: v }).collect()
+}
+
+#[test]
+fn canonicalisation_matches_the_published_vectors() {
+    let cases: Vec<Value> =
+        serde_json::from_str(&vectors("canonical/vectors.json")).expect("cases");
+    assert!(cases.len() >= 8, "the suite should not shrink by accident");
+    for case in cases {
+        let name = case["name"].as_str().expect("name");
+        let produced = jcs::canonicalize(&case["input"]);
+        assert_eq!(
+            String::from_utf8(produced.clone()).expect("utf-8"),
+            case["canonical"].as_str().expect("canonical"),
+            "canonical form differs for {name}"
+        );
+        assert_eq!(
+            digest::prefixed(&digest::sha256(&produced)),
+            case["digest"].as_str().expect("digest"),
+            "digest differs for {name}"
+        );
+    }
+}
+
+#[test]
+fn canonical_form_is_idempotent() {
+    for case in
+        serde_json::from_str::<Vec<Value>>(&vectors("canonical/vectors.json")).expect("cases")
+    {
+        let once = jcs::canonicalize(&case["input"]);
+        let parsed: Value = serde_json::from_slice(&once).expect("canonical form parses");
+        assert_eq!(once, jcs::canonicalize(&parsed), "{}", case["name"]);
+    }
+}
+
+#[test]
+fn utf16_ordering_differs_from_utf8_ordering() {
+    // U+1F600 is two UTF-16 code units beginning 0xD83D, so it sorts before U+FFFD.
+    // Sorted as UTF-8 bytes it would sort after. This is the case the suite exists for.
+    let v: Value = serde_json::from_str(r#"{"\uFFFD":1,"\uD83D\uDE00":2}"#).expect("literal");
+    let canonical = String::from_utf8(jcs::canonicalize(&v)).expect("utf-8");
+    assert!(
+        canonical.find('\u{1F600}') < canonical.find('\u{FFFD}'),
+        "members must sort by UTF-16 code unit: {canonical}"
+    );
+}
+
+#[test]
+fn the_worked_example_verifies_completely() {
+    let r = Receipt::from_json(&vectors("receipt/example-signed.json")).expect("receipt");
+    let checkpoint: anchor::Checkpoint =
+        serde_json::from_str(&vectors("anchor/checkpoint.json")).expect("checkpoint");
+    let trust = trust_root();
+    let seg = segment();
+    let report = verify::verify(&verify::Inputs {
+        receipt: &r,
+        trust_root: Some(&trust),
+        segment: Some(&seg),
+        checkpoint: Some(&checkpoint),
+    });
+    assert!(report.passed(), "{report:#?}");
+    let verdicts: Vec<&str> = report.checks.iter().map(|c| c.verdict.as_str()).collect();
+    assert_eq!(verdicts, vec!["ok", "valid", "contiguous", "proved"]);
+}
+
+#[test]
+fn a_changed_signature_is_invalid() {
+    let r = Receipt::from_json(&vectors("receipt/example-bad-signature.json")).expect("receipt");
+    let trust = trust_root();
+    let report = verify::verify(&verify::Inputs {
+        receipt: &r,
+        trust_root: Some(&trust),
+        segment: None,
+        checkpoint: None,
+    });
+    assert!(!report.passed());
+    assert_eq!(report.checks[1].verdict, "invalid");
+}
+
+#[test]
+fn an_edited_receipt_breaks_the_chain() {
+    let items: Vec<Value> =
+        serde_json::from_str(&vectors("chain/segment-tampered.json")).expect("segment");
+    let seg: Vec<Receipt> = items.into_iter().map(|v| Receipt { value: v }).collect();
+    let r = Receipt::from_json(&vectors("receipt/example-signed.json")).expect("receipt");
+    let report = verify::verify(&verify::Inputs {
+        receipt: &r,
+        trust_root: None,
+        segment: Some(&seg),
+        checkpoint: None,
+    });
+    assert_eq!(report.checks[2].verdict, "broken");
+    assert!(
+        report.checks[2].notes[0].contains("418,822"),
+        "{:?}",
+        report.checks[2].notes
+    );
+}
+
+#[test]
+fn a_missing_receipt_shows_as_a_gap() {
+    let items: Vec<Value> =
+        serde_json::from_str(&vectors("chain/segment-gap.json")).expect("segment");
+    let seg: Vec<Receipt> = items.into_iter().map(|v| Receipt { value: v }).collect();
+    let r = Receipt::from_json(&vectors("receipt/example-signed.json")).expect("receipt");
+    let report = verify::verify(&verify::Inputs {
+        receipt: &r,
+        trust_root: None,
+        segment: Some(&seg),
+        checkpoint: None,
+    });
+    assert_eq!(report.checks[2].verdict, "broken");
+    assert!(
+        report.checks[2].notes[0].contains("1 receipt is missing"),
+        "{:?}",
+        report.checks[2].notes
+    );
+}
+
+#[test]
+fn inclusion_is_not_proved_without_the_checkpoint() {
+    let r = Receipt::from_json(&vectors("receipt/example-signed.json")).expect("receipt");
+    let trust = trust_root();
+    let report = verify::verify(&verify::Inputs {
+        receipt: &r,
+        trust_root: Some(&trust),
+        segment: None,
+        checkpoint: None,
+    });
+    assert_eq!(report.checks[3].state, verify::State::NotChecked);
+    assert_eq!(report.checks[3].verdict, "root recomputed");
+}
+
+#[test]
+fn every_receipt_in_the_batch_proves_inclusion_in_the_same_root() {
+    let seg = segment();
+    let checkpoint: anchor::Checkpoint =
+        serde_json::from_str(&vectors("anchor/checkpoint.json")).expect("checkpoint");
+    for r in &seg {
+        let proof: anchor::InclusionProof =
+            serde_json::from_value(r.anchor().expect("anchor")["inclusion_proof"].clone())
+                .expect("proof");
+        assert_eq!(
+            anchor::root_from_proof(&r.digest(), &proof).expect("root"),
+            checkpoint.root,
+            "receipt {} does not reach the checkpoint root",
+            r.id()
+        );
+    }
+}
+
+#[test]
+fn the_chain_starts_at_the_genesis_digest() {
+    let seg = segment();
+    assert_eq!(seg[0].prev_hash(), Some(digest::GENESIS));
+    for pair in seg.windows(2) {
+        assert_eq!(
+            pair[1].prev_hash(),
+            Some(pair[0].digest_prefixed().as_str())
+        );
+    }
+}
+
+#[test]
+fn unknown_members_stay_inside_the_canonical_form() {
+    // An extension a reader does not understand is still signed. Dropping it would let
+    // anyone add a field after the fact without breaking verification.
+    let mut r = Receipt::from_json(&vectors("receipt/example-signed.json")).expect("receipt");
+    let before = r.digest_prefixed();
+    r.value["x-something-new"] = Value::String("from a later version".into());
+    assert_ne!(r.digest_prefixed(), before);
+}
+
+#[test]
+fn the_detached_members_are_outside_the_canonical_form() {
+    let r = Receipt::from_json(&vectors("receipt/example-signed.json")).expect("receipt");
+    let canonical = String::from_utf8(r.canonical()).expect("utf-8");
+    assert!(!canonical.contains("\"signature\""));
+    assert!(!canonical.contains("\"anchor\""));
+}
+
+#[test]
+fn abbreviated_digests_are_rejected() {
+    // Documentation shortens a digest to sha256:9c1f...a37b. A verifier must not accept one.
+    assert!(digest::parse("sha256:9c1f...a37b").is_err());
+    assert!(digest::parse(digest::GENESIS).is_ok());
+}
+
+#[test]
+fn no_parameter_content_and_no_network_path_exists() {
+    // FR-R-08 and the offline claim, asserted rather than promised. Both crates are
+    // searched for a transport dependency and for any member that would carry parameter
+    // content rather than its hash.
+    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
+    let manifests = [
+        "crates/receipt-core/Cargo.toml",
+        "crates/receipt-cli/Cargo.toml",
+    ];
+    for manifest in manifests {
+        let text = fs::read_to_string(format!("{root}/{manifest}")).expect("manifest");
+        for forbidden in ["reqwest", "hyper", "ureq", "curl", "tokio", "surf", "isahc"] {
+            assert!(
+                !text.contains(forbidden),
+                "{manifest} depends on {forbidden}"
+            );
+        }
+    }
+    let example = vectors("receipt/example-signed.json");
+    for forbidden in ["\"params\"", "\"parameters\"", "\"arguments\"", "\"body\""] {
+        assert!(
+            !example.contains(forbidden),
+            "a receipt must carry {forbidden} as a hash only"
+        );
+    }
+}
+
+#[test]
+fn a_key_outside_its_epoch_is_refused() {
+    assert!(keys::within(
+        "2026-12-20T16:42:09.118Z",
+        "2026-12-01T00:00:00Z",
+        "2027-03-01T00:00:00Z"
+    )
+    .expect("utc"));
+    assert!(!keys::within(
+        "2027-04-01T00:00:00Z",
+        "2026-12-01T00:00:00Z",
+        "2027-03-01T00:00:00Z"
+    )
+    .expect("utc"));
+    assert!(keys::within(
+        "2026-12-20T16:42:09+05:30",
+        "2026-12-01T00:00:00Z",
+        "2027-03-01T00:00:00Z"
+    )
+    .is_err());
+}

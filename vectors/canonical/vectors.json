@@ -1,0 +1,97 @@
+[
+  {
+    "canonical": "{}",
+    "digest": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "input": {},
+    "name": "empty-object",
+    "note": "An object with no members."
+  },
+  {
+    "canonical": "{\"a\":null,\"b\":1}",
+    "digest": "sha256:c0bf82ad036cb0a5a03d6759c1b7b8b1f70a39b32dd96ed3977c7f2831ee3b56",
+    "input": {
+      "a": null,
+      "b": 1
+    },
+    "name": "null-kept",
+    "note": "A null member is kept, not dropped."
+  },
+  {
+    "canonical": "{\"A\":3,\"_\":4,\"a\":2,\"b\":1}",
+    "digest": "sha256:ec8967c245840cc8553e1ee73ea67e40683bac7fbafa2b853a34cebe10d89312",
+    "input": {
+      "A": 3,
+      "_": 4,
+      "a": 2,
+      "b": 1
+    },
+    "name": "key-order-ascii",
+    "note": "Members are sorted, so input order does not matter."
+  },
+  {
+    "canonical": "{\"a\":\"plain\",\"😀\":\"emoji\",\"�\":\"replacement\"}",
+    "digest": "sha256:cbe68f255db58ca5b9e80612293cabbbd19f37f388ad81d53ab0352c949df4a8",
+    "input": {
+      "a": "plain",
+      "�": "replacement",
+      "😀": "emoji"
+    },
+    "name": "key-order-utf16",
+    "note": "Sorted by UTF-16 code unit. A character above the basic plane sorts BELOW U+FFFD, which is the case that fails when an implementation sorts UTF-8 bytes instead."
+  },
+  {
+    "canonical": "{\"s\":\"quote \\\" backslash \\\\ tab \\t newline \\n bell \\u0007 tilde ~ é é\"}",
+    "digest": "sha256:76f34f25e7f6fa39812484e420e6c82283f988e6e12fe588aa5d2897589e40bc",
+    "input": {
+      "s": "quote \" backslash \\ tab \t newline \n bell \u0007 tilde ~ é é"
+    },
+    "name": "string-escapes",
+    "note": "Shortest legal escape: the five shortcuts, \\u00xx in lower case for the rest, and no escaping of characters that need none."
+  },
+  {
+    "canonical": "{\"big\":9007199254740991,\"neg\":-1,\"one\":1,\"seq\":418822,\"zero\":0}",
+    "digest": "sha256:8c5627780a78a6d5b89e18e70b3d0ff6ccf49a0f7bdb4c84bfe203d3e9454298",
+    "input": {
+      "big": 9007199254740991,
+      "neg": -1,
+      "one": 1,
+      "seq": 418822,
+      "zero": 0
+    },
+    "name": "numbers-integer",
+    "note": "Integers print as integers. A receipt carries nothing else."
+  },
+  {
+    "canonical": "{\"a\":1.5,\"b\":0.1,\"c\":1e+21,\"d\":1e-7,\"e\":0,\"f\":100000000000000000000,\"g\":1}",
+    "digest": "sha256:384457d680b09564f63cf07f3df32fc4c52c192bf6a3f57f22d28dec4517fe92",
+    "input": {
+      "a": 1.5,
+      "b": 0.1,
+      "c": 1e+21,
+      "d": 1e-7,
+      "e": -0.0,
+      "f": 1e+20,
+      "g": 1.0
+    },
+    "name": "numbers-fraction",
+    "note": "ECMAScript number formatting, which is what RFC 8785 points at. Note 1e21 and 1e-7, where the form changes to exponential."
+  },
+  {
+    "canonical": "{\"empty\":[],\"xs\":[3,1,2,{\"a\":2,\"b\":1}]}",
+    "digest": "sha256:57b1800903a557aaaa2b002e52c7202a362dc12eda1bfb68686aa081fefdf238",
+    "input": {
+      "empty": [],
+      "xs": [
+        3,
+        1,
+        2,
+        {
+          "a": 2,
+          "b": 1
+        }
+      ]
+    },
+    "name": "nesting",
+    "note": "Arrays keep their order. Only object members are sorted."
+  }
+]

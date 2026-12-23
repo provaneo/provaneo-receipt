@@ -1,0 +1,189 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://provaneo.com/schema/receipt-v1.schema.json",
+  "title": "receipt/v1",
+  "description": "The record of one action taken by one software agent. Unknown members are allowed on purpose: an extension is covered by the signature and must not fail validation.",
+  "type": "object",
+  "required": ["schema", "receipt_id", "issued_at"],
+  "additionalProperties": true,
+  "properties": {
+    "schema": { "const": "receipt/v1" },
+    "receipt_id": { "$ref": "#/$defs/ulid" },
+    "issued_at": { "$ref": "#/$defs/instant" },
+    "tenant_id": { "type": "string", "minLength": 1 },
+    "sequence": { "type": "integer", "minimum": 0 },
+    "prev_hash": { "$ref": "#/$defs/digest" },
+    "estate": { "type": "string" },
+    "principal": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["type"],
+      "properties": {
+        "type": { "enum": ["human", "scheduled", "system"] },
+        "subject": { "type": "string" },
+        "idp": { "type": "string" },
+        "email_hash": { "$ref": "#/$defs/digest" },
+        "delegation_id": { "type": "string" },
+        "delegated_at": { "$ref": "#/$defs/instant" }
+      }
+    },
+    "agent": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["id"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "name": { "type": "string" },
+        "version": { "type": "string" },
+        "build_digest": { "$ref": "#/$defs/digest" },
+        "runtime": { "type": "string" }
+      }
+    },
+    "invocation": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "chain": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true,
+            "required": ["hop", "actor"],
+            "properties": {
+              "hop": { "type": "integer", "minimum": 0 },
+              "actor": { "type": "string" },
+              "receipt_id": { "$ref": "#/$defs/ulid" }
+            }
+          }
+        },
+        "trigger": { "type": "string" },
+        "session_id": { "type": "string" },
+        "trace_id": {
+          "type": "string",
+          "description": "W3C trace context traceparent, as the customer's own tracing carried it.",
+          "pattern": "^[0-9a-f]{2}-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$"
+        }
+      }
+    },
+    "action": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["tool"],
+      "properties": {
+        "protocol": { "type": "string", "description": "Protocol identifier and revision, exactly as the wire presented it." },
+        "transport": { "type": "string" },
+        "tool": { "type": "string", "minLength": 1 },
+        "tool_digest": { "$ref": "#/$defs/digest" },
+        "params_hash": { "$ref": "#/$defs/digest" },
+        "params_schema_hash": { "$ref": "#/$defs/digest" },
+        "selectors": {
+          "type": "object",
+          "description": "Customer-declared, non-sensitive facets. No selector is populated by default.",
+          "additionalProperties": { "type": ["string", "number", "boolean"] }
+        },
+        "resource": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": { "estate": { "type": "string" }, "region": { "type": "string" } }
+        }
+      },
+      "not": {
+        "anyOf": [
+          { "required": ["params"] },
+          { "required": ["parameters"] },
+          { "required": ["arguments"] }
+        ]
+      }
+    },
+    "policy": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["decision"],
+      "properties": {
+        "bundle_id": { "type": "string" },
+        "bundle_digest": { "$ref": "#/$defs/digest" },
+        "decision": { "enum": ["allow", "deny", "allow_with_obligations", "not_evaluated"] },
+        "matched": { "type": "array", "items": { "type": "string" } },
+        "engine": { "type": "string" },
+        "evaluated_in_us": { "type": "integer", "minimum": 0 },
+        "mode": { "enum": ["enforced", "observed"] },
+        "fail_mode": { "enum": ["open", "closed"] }
+      }
+    },
+    "outcome": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["status"],
+      "properties": {
+        "status": { "enum": ["succeeded", "failed", "unknown"] },
+        "code": { "type": ["string", "null"] },
+        "latency_ms": { "type": ["integer", "null"], "minimum": 0 },
+        "error_class": { "type": ["string", "null"] }
+      }
+    },
+    "signature": {
+      "type": "object",
+      "description": "Detached: outside the canonical form, because a signature cannot cover itself.",
+      "additionalProperties": true,
+      "required": ["alg", "key_id", "value", "canonicalization"],
+      "properties": {
+        "alg": { "const": "ecdsa-p256-sha256" },
+        "key_id": { "type": "string", "minLength": 1 },
+        "value": {
+          "type": "string",
+          "description": "Base64, standard alphabet with padding, of the raw 64-byte r||s pair.",
+          "pattern": "^[A-Za-z0-9+/]{86}==$"
+        },
+        "canonicalization": { "const": "jcs/rfc8785" }
+      }
+    },
+    "anchor": {
+      "type": "object",
+      "description": "Detached, written after the batch is anchored. Absent until then, and its absence is a fact rather than a fault.",
+      "additionalProperties": true,
+      "required": ["checkpoint_id", "log"],
+      "properties": {
+        "checkpoint_id": { "type": "string" },
+        "log": { "type": "string" },
+        "entry_type": { "type": "string" },
+        "index": { "type": "integer", "minimum": 0 },
+        "logged_at": { "$ref": "#/$defs/instant" },
+        "inclusion_proof": { "$ref": "#/$defs/inclusionProof" }
+      }
+    }
+  },
+  "$defs": {
+    "digest": {
+      "type": "string",
+      "description": "SHA-256, written sha256: and 64 lower-case hex characters. Abbreviated forms are not valid.",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "ulid": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+    "instant": {
+      "type": "string",
+      "description": "RFC 3339 in UTC, ending in Z.",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+    },
+    "inclusionProof": {
+      "type": "object",
+      "required": ["leaf_index", "tree_size", "root", "path"],
+      "additionalProperties": true,
+      "properties": {
+        "leaf_index": { "type": "integer", "minimum": 0 },
+        "tree_size": { "type": "integer", "minimum": 1 },
+        "root": { "$ref": "#/$defs/digest" },
+        "path": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["side", "hash"],
+            "properties": {
+              "side": { "enum": ["left", "right"] },
+              "hash": { "$ref": "#/$defs/digest" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

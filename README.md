@@ -1,0 +1,105 @@
+# receipt/v1
+
+A signed, hash-chained record of one action taken by one software agent, and a reader
+that checks it offline.
+
+```
+$ provaneo verify receipt.json --trust-root trust-root.json --chain segment.json \
+      --checkpoint checkpoint.json
+receipt_id   01JQ8F3K2M4P6R8T0V2X4Z6B8D
+digest       sha256:294cc9a42b7bc835b197b12224cd458c53b5a2357349a84d8350f81a1fb898a4
+canonical    ok              (jcs/rfc8785, 1,904 bytes)
+signature    valid           (ecdsa-p256-sha256, key ten_8f2c1a/2026-12,
+                              epoch valid 2026-12-01 to 2027-03-01)
+chain        contiguous      (5 receipts, sequence 418,820 to 418,824,
+                              the segment starts at the genesis digest)
+inclusion    proved          (checkpoint ckpt_00091422, log index 8,841,203, logged
+                              2026-12-20T16:42:51.004Z,
+                              checkpoint signed by provaneo-test-log/2026, covering
+                              sequence 418,820 to 418,824)
+
+This output states what was checked. It is not a statement that the
+recorded action was correct, permitted or compliant.
+```
+
+That closing statement is part of the output rather than a disclaimer about it. A valid
+signature says the record is the one the recorder issued and that nothing in it has
+changed. It says nothing about whether the action was a good idea.
+
+## What is here
+
+| | |
+| --- | --- |
+| `SPEC.md` | The specification. Normative, and written to be implemented without reading the code. |
+| `schema/` | JSON Schema and a machine-readable field registry. |
+| `vectors/` | The conformance vectors, signed with a published test key. |
+| `crates/receipt-core` | The format in Rust: canonical form, digest, chain, signature, inclusion. |
+| `crates/receipt-cli` | The `provaneo` command. |
+| `js/` | The same format in JavaScript, no dependencies, for browsers and Node. |
+
+Two implementations is the point rather than an accident. A canonical form with one
+implementation is a convention; with two that agree byte for byte on the published
+vectors, it is a format.
+
+## Checking a receipt yourself
+
+```
+cargo run --bin provaneo -- verify vectors/receipt/example-signed.json \
+    --trust-root vectors/trust-root.json \
+    --chain vectors/chain/segment.json \
+    --checkpoint vectors/anchor/checkpoint.json
+```
+
+The vectors carry a test key on purpose, so nobody has to be given anything to verify
+them. The same files, failing in the three ways they can fail:
+
+```
+provaneo verify vectors/receipt/example-bad-signature.json --trust-root vectors/trust-root.json
+provaneo verify vectors/receipt/example-signed.json --chain vectors/chain/segment-tampered.json
+provaneo verify vectors/receipt/example-signed.json --chain vectors/chain/segment-gap.json
+```
+
+Other commands: `canonicalize` prints the bytes a signature is taken over, `digest`
+prints their SHA-256, and `keygen` and `sign` exist for producing test data.
+
+The exit status is 0 when no check failed and 1 when one did. A check that could not run,
+such as the chain check on a single receipt, is reported as not checked and does not fail
+the run. `--json` prints the same report for a machine.
+
+## Offline, as a property rather than a promise
+
+There is no HTTP client anywhere in the dependency tree, which `cargo tree` will confirm
+and a test in `crates/receipt-core/tests/conformance.rs` asserts. The trust root is a
+file the reader is given. Nothing in this repository can transmit parameter content,
+because no field carries any: `action.params_hash` is computed where the action happened.
+
+## Running the tests
+
+```
+cargo test                 # the Rust suite, including the conformance vectors
+node --test js/*.test.mjs   # the JavaScript port against the same vectors
+cargo run --bin make-vectors # regenerates vectors/ byte for byte
+```
+
+The vectors regenerate identically on every machine: the keys are fixed constants and
+signing follows RFC 6979, so a regeneration that changes a byte is a change in the
+format, and the diff says so.
+
+## Contributing
+
+Code contributions are not being accepted yet, because how they are licensed has not been
+settled, and that is a decision better made once than revisited. Issues are welcome, and
+the most useful one is a reader of your own that disagrees with the vectors: that is
+either a bug in the vectors or a gap in the specification, and both matter.
+
+The two private keys under `vectors/keys` are test keys, published deliberately, so that
+nobody needs to be given anything to verify what is here. They sign the samples in this
+repository and nothing else.
+
+## Version
+
+`receipt/v1`. A minor version may add fields; the meaning of a field never changes; a
+removal needs `receipt/v2` and a published migration. Section 10 of `SPEC.md` is the
+whole policy.
+
+Apache-2.0.

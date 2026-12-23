@@ -1,0 +1,59 @@
+// The same vectors the Rust suite runs, which is the point: two implementations, one
+// canonical form. Run with: node --test js/
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import {
+  canonicalize, digest, verifyChain, verifyInclusion, verifySignature, GENESIS,
+} from "./receipt.mjs";
+
+const read = (p) => JSON.parse(readFileSync(new URL(`../vectors/${p}`, import.meta.url), "utf8"));
+const trustRoot = read("trust-root.json");
+const tenantKey = trustRoot.keys[0].public_key;
+const logKey = trustRoot.logs[0].public_key;
+
+test("canonical form matches the published vectors", () => {
+  for (const c of read("canonical/vectors.json")) {
+    assert.equal(canonicalize(c.input), c.canonical, c.name);
+  }
+});
+
+test("digests match the published vectors", async () => {
+  for (const c of read("canonical/vectors.json")) {
+    const bytes = new TextEncoder().encode(c.canonical);
+    const hash = [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))]
+      .map((b) => b.toString(16).padStart(2, "0")).join("");
+    assert.equal("sha256:" + hash, c.digest, c.name);
+  }
+});
+
+test("the worked example verifies completely", async () => {
+  const receipt = read("receipt/example-signed.json");
+  const checkpoint = read("anchor/checkpoint.json");
+  assert.equal((await verifySignature(receipt, tenantKey)).verdict, "valid");
+  assert.equal((await verifyChain(read("chain/segment.json"))).verdict, "contiguous");
+  assert.equal((await verifyInclusion(receipt, checkpoint, logKey)).verdict, "proved");
+});
+
+test("a changed signature is invalid", async () => {
+  const bad = read("receipt/example-bad-signature.json");
+  assert.equal((await verifySignature(bad, tenantKey)).verdict, "invalid");
+});
+
+test("an edited receipt breaks the chain", async () => {
+  assert.equal((await verifyChain(read("chain/segment-tampered.json"))).verdict, "broken");
+  assert.equal((await verifyChain(read("chain/segment-gap.json"))).verdict, "broken");
+});
+
+test("the chain starts at the genesis digest", async () => {
+  const segment = read("chain/segment.json");
+  assert.equal(segment[0].prev_hash, GENESIS);
+  for (let i = 1; i < segment.length; i++) {
+    assert.equal(segment[i].prev_hash, await digest(segment[i - 1]));
+  }
+});
+
+test("inclusion is not proved without the checkpoint", async () => {
+  const result = await verifyInclusion(read("receipt/example-signed.json"), null, logKey);
+  assert.equal(result.state, "not_checked");
+});

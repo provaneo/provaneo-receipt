@@ -1,0 +1,18 @@
+[package]
+name = "vectors-gen"
+description = "Regenerates the published golden vectors. Deterministic: same bytes every run."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[[bin]]
+name = "make-vectors"
+path = "src/main.rs"
+
+[dependencies]
+receipt-core = { path = "../receipt-core" }
+serde_json.workspace = true
+p256 = { workspace = true, features = ["ecdsa"] }
+base64.workspace = true

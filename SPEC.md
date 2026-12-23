@@ -1,0 +1,283 @@
+# receipt/v1
+
+The record of one action taken by one software agent, signed by the system that observed
+it and linked to the records either side of it.
+
+This document is the specification. It is written for somebody implementing the format
+without access to our code, and it is normative: where an implementation and this
+document disagree, the document is right. The reference implementation in this
+repository is one reader, not the definition.
+
+Status: draft, version 1. Format version: `receipt/v1`.
+
+## 1. What a receipt is, and is not
+
+A receipt is a statement of fact by the system that recorded it: this agent, acting under
+this human's delegation, called this tool, the customer's own policy returned this
+decision, and this is what happened. Every field is an observed fact or a reference to
+one.
+
+A receipt is not a certificate. A valid signature says that the record is the one the
+recorder issued and that nothing in it has changed since. It says nothing about whether
+the action was correct, permitted, safe or compliant. Verifier output must preserve that
+distinction, and section 9 says how.
+
+Five design rules follow from this, and they constrain every later version:
+
+1. One receipt describes one action. Not a session, not a conversation, not a task.
+2. A receipt is complete on its own. Reading it requires no lookup against any service.
+3. No derived judgments. No scores, no risk classifications, no summaries.
+4. The canonical form is stable forever. A field may be added in a minor version; the
+   meaning of an existing field never changes; removing one requires a major version and
+   a published migration.
+5. Unknown members are preserved by verifiers and ignored by consumers, so an extension
+   never breaks verification.
+
+## 2. The document
+
+A receipt is a JSON object. Three members are required at the top level: `schema`,
+`receipt_id` and `issued_at`. Everything else is strongly expected but absent rather than
+invented when the recorder does not know it, because a guessed field is worse than a
+missing one.
+
+| Member | Type | Meaning |
+| --- | --- | --- |
+| `schema` | string | Fixed value `receipt/v1`. |
+| `receipt_id` | string, ULID | Assigned by the recorder. Sorts by time. The deduplication key. |
+| `issued_at` | string, RFC 3339 UTC | When the recorder created the record, to millisecond precision. Ends in `Z`. |
+| `tenant_id` | string | Opaque tenant identifier. Never a customer name. |
+| `sequence` | integer | Per-tenant monotonic position, assigned where the chain is assembled. |
+| `prev_hash` | string | `sha256:` and the digest of the previous receipt's canonical form. The first receipt in a chain carries the genesis digest of section 6. |
+| `principal` | object | The human. `type` (`human`, `scheduled`, `system`), `subject`, `idp`, `email_hash`, `delegation_id`, `delegated_at`. Where no human is behind the action, `type` is `system`, and that absence is itself the finding. |
+| `agent` | object | `id` (SPIFFE identifier where available, otherwise a stable name), `name`, `version`, `build_digest`, `runtime`. |
+| `invocation` | object | `chain` (ordered hops, each `hop`, `actor`, and `receipt_id` where that hop was itself recorded), `trigger`, `session_id`, `trace_id` in W3C trace context form. |
+| `action` | object | `protocol` with its revision, `transport`, `tool`, `tool_digest`, `params_hash`, `params_schema_hash`, `selectors`, `resource`. |
+| `policy` | object | `bundle_id`, `bundle_digest`, `decision`, `matched`, `engine`, `evaluated_in_us`, `mode`, `fail_mode`. |
+| `outcome` | object | `status` (`succeeded`, `failed`, `unknown`), `code`, `latency_ms`, `error_class`. |
+| `estate` | string | The system the action landed in. The join key for revocation. |
+| `signature` | object | Detached. See section 5. |
+| `anchor` | object | Detached, added asynchronously. See section 7. |
+
+`policy.decision` has exactly four values: `allow`, `deny`, `allow_with_obligations`,
+`not_evaluated`. There is no implicit allow. `outcome.status` has exactly three, and
+`unknown` is a first-class value that is never quietly turned into `failed`.
+
+Two fields deserve a note because they are the ones that catch what logs miss.
+`action.tool_digest` is the hash of the tool definition as it was presented to the agent,
+which is how tool substitution becomes visible after the fact. `action.params_hash` is
+the digest of the canonical form of the parameters, computed in the recorder's own
+process: no part of this format transmits parameter content, and an implementation that
+carries parameters is not implementing this format.
+
+A JSON Schema for the above is published at `schema/receipt-v1.schema.json`, and a
+machine-readable field registry at `schema/field-registry.json`. Both are versioned in
+this repository and tagged with the format version.
+
+## 3. Canonical form
+
+The canonical form is RFC 8785, the JSON Canonicalisation Scheme, over the receipt with
+the detached members removed.
+
+The detached members are `signature` and `anchor`, in that order of appearance. They are
+removed because both are written after the bytes they would otherwise cover: a signature
+cannot cover itself, and an anchor is produced minutes later by a different component.
+
+Every other member is inside the canonical form, including members this version does not
+define. An extension is signed whether or not the reader understands it.
+
+Three rules carry RFC 8785, and each one has a way of going wrong:
+
+- **Member order.** Object members are sorted by the UTF-16 code units of their names.
+  Not by UTF-8 bytes, which order characters above U+FFFF differently, and not by a
+  language's default string comparison where that is locale-aware. The published vectors
+  include this case.
+- **Strings.** The shortest legal escape. `\"` and `\\`, the five shortcuts `\b`, `\t`,
+  `\n`, `\f`, `\r`, and `\u00xx` in lower-case hex for the remaining control characters.
+  Nothing else is escaped. No Unicode normalisation is performed: a recorder that writes
+  a decomposed string and one that writes a composed string have written different
+  records, and the format does not hide that.
+- **Numbers.** The ECMAScript `Number::toString` form, which RFC 8785 points at. Integers
+  print as integers, `1.0` prints as `1`, `-0` prints as `0`, and the exponential form
+  appears only at and beyond 1e21 and below 1e-7. A receipt carries integers only, so
+  this rule matters for extensions rather than for the fields above.
+
+Whitespace is insignificant and absent. The canonical form is UTF-8, with no byte order
+mark.
+
+## 4. Digest
+
+The digest of a receipt is SHA-256 over the canonical bytes, written as `sha256:`
+followed by 64 lower-case hexadecimal characters.
+
+This one value does three jobs: it is what the signature is taken over, it is what the
+next receipt carries as `prev_hash`, and it is the leaf that goes into the Merkle tree
+when the batch is anchored. Documentation sometimes abbreviates a digest to
+`sha256:9c1f...a37b`. A verifier must reject that form rather than accept it as a match.
+
+## 5. Signature
+
+Version 1 defines one algorithm and one encoding.
+
+- `signature.alg` is `ecdsa-p256-sha256`: ECDSA on NIST P-256 over SHA-256 of the
+  canonical bytes.
+- `signature.canonicalization` is `jcs/rfc8785`.
+- `signature.value` is the base64 encoding, standard alphabet with padding, of the raw
+  64-byte r||s pair. DER is not accepted. One signature has one encoding, because two
+  encodings of one signature become two digests of one receipt.
+- `signature.key_id` names the tenant and the key epoch, in the form
+  `<tenant_id>/<epoch>`, for example `ten_8f2c1a/2026-12`.
+
+Keys rotate by epoch. Rotation does not invalidate earlier receipts: the trust root
+publishes every epoch with its validity window, and a verifier checks that the receipt's
+`issued_at` falls inside the window of the epoch that signed it.
+
+Signing is deterministic in the reference implementation, following RFC 6979, which is
+why the published vectors are byte-identical on every regeneration. Deterministic nonces
+are recommended and not required: a verifier cannot tell the difference and must not try.
+
+## 6. Chain
+
+Receipts of one tenant form a hash chain. `sequence` is monotonic and
+contiguous, and `prev_hash` is the digest of the receipt at `sequence - 1`. Both are
+assigned atomically where the chain is assembled, so that a holder of any two receipts
+can detect a gap or a fork without asking anyone.
+
+The first receipt of a chain carries the genesis digest, which is 32 zero bytes and
+cannot be the digest of any receipt:
+
+```
+sha256:0000000000000000000000000000000000000000000000000000000000000000
+```
+
+Verifying a segment means walking it in sequence order and checking three things at each
+step: that the tenant is the same, that the sequence advances by exactly one, and that
+`prev_hash` matches the digest of the receipt before it. A failure names the sequence
+number where it happened, because that number is what somebody then goes looking for.
+
+A segment proves its own internal consistency and nothing about its ends. Whether a chain
+has been truncated at the tip is settled by the anchor, not by the chain.
+
+## 7. Anchor
+
+Receipts are anchored in batches. A batch is hashed into a Merkle tree, the root is put
+into a signed checkpoint, and the checkpoint is written to a transparency log. The
+default batch is the earlier of one thousand receipts or sixty seconds.
+
+Batches rather than individual entries, for two reasons. A public log is a public good
+intended for software artefacts, and writing one entry per customer action would be both
+discourteous and fragile. More importantly, a checkpoint carries a root, a sequence range
+and a timestamp, and nothing else: no receipt content, no tenant identifier, no customer
+name reaches the log.
+
+Tree hashing follows RFC 6962, so an implementer has a published reference:
+
+```
+leaf(d)        = SHA-256(0x00 || d)      where d is the 32-byte receipt digest
+node(l, r)     = SHA-256(0x01 || l || r)
+```
+
+Leaves are in sequence order. Where a level has an odd number of nodes, the last is
+promoted unchanged to the next level.
+
+The `anchor` member carries `checkpoint_id`, `log`, `entry_type`, `index`, `logged_at`
+and `inclusion_proof`. The proof carries `leaf_index`, `tree_size`, `root` and `path`,
+where each step of the path is `{ "side": "left" | "right", "hash": "sha256:..." }` and
+`side` says which side the sibling sits on.
+
+A checkpoint is a JSON object with members `schema` (`checkpoint/v1`), `checkpoint_id`,
+`log`, `root`, `tree_size`, `sequence_from`, `sequence_to`, `timestamp` and `signature`.
+The signature covers the canonical form of the checkpoint with its own `signature` member
+removed, by the same rules as section 3, and uses the same algorithm and encoding as
+section 5.
+
+Inclusion is proved only when both halves hold: the path from the receipt digest reaches
+the root, and the checkpoint carrying that root is signed by the log's published key.
+Recomputing the root alone proves nothing, since the proof names the root it expects. A
+verifier that has the proof but not the checkpoint says so rather than claiming inclusion.
+
+## 8. Trust root
+
+The trust root is the one document a verifier needs, and the only thing it ever fetches.
+It is a signed, cacheable JSON document naming the signing keys with their epochs and the
+logs in use.
+
+```json
+{
+  "schema": "trust-root/v1",
+  "issued_at": "2026-12-23T00:00:00Z",
+  "keys": [
+    {
+      "key_id": "ten_8f2c1a/2026-12",
+      "tenant_id": "ten_8f2c1a",
+      "alg": "ecdsa-p256-sha256",
+      "not_before": "2026-12-01T00:00:00Z",
+      "not_after": "2027-03-01T00:00:00Z",
+      "public_key": { "kty": "EC", "crv": "P-256", "x": "...", "y": "..." }
+    }
+  ],
+  "logs": [
+    { "log": "...", "origin": "...", "alg": "ecdsa-p256-sha256", "public_key": { } }
+  ]
+}
+```
+
+Public keys are JWKs, with `x` and `y` base64url without padding, as in RFC 7518.
+Validity windows are half-open: `not_before` inclusive, `not_after` exclusive. Every
+timestamp in a receipt, a checkpoint and a trust root is RFC 3339 in UTC and ends in `Z`,
+which makes instants comparable as text. A timestamp with an offset is rejected rather
+than converted, because the conversion is where a verifier acquires a timezone database
+and stops being simple.
+
+The `logs` array may carry more than one entry, so that a tenant running its own
+transparency log is a trust root entry rather than a format change.
+
+## 9. Verification
+
+A verifier makes four checks, and reports each one separately:
+
+| Check | What it establishes |
+| --- | --- |
+| canonical | The document is a `receipt/v1` object whose canonical bytes reproduce themselves. |
+| signature | The record is the one the recorder issued, under a key valid at `issued_at`. |
+| chain | The supplied segment is contiguous, or is broken at a named sequence number. |
+| inclusion | The receipt was in the ledger no later than the checkpoint that covers it. |
+
+Three rules govern the output.
+
+First, a check that could not run says so. "Not checked" and "passed" are different
+facts, and a reader is entitled to tell them apart at a glance. A single receipt with no
+segment gives a chain check of "not checked", not a pass.
+
+Second, the output names only what was checked. It does not characterise the action. The
+closing statement is part of the output rather than documentation about it:
+
+```
+This output states what was checked. It is not a statement that the
+recorded action was correct, permitted or compliant.
+```
+
+Third, verification is offline. A verifier makes no network call. The trust root is a
+file it is given. An implementation may offer to fetch a checkpoint, and must do so only
+when asked explicitly.
+
+## 10. Versioning
+
+The format version is in `schema`. A minor version may add members and may add values to
+an enumeration where the consumer's behaviour on an unrecognised value is defined. A
+minor version never changes the meaning of an existing member and never changes the
+canonical form, so every receipt ever written stays verifiable by every later verifier.
+
+Removing a member, or changing what one means, requires `receipt/v2` and a published
+migration. There is no deprecation by silence.
+
+## 11. Conformance
+
+An implementation conforms when it reproduces the published vectors in
+`vectors/`, which cover canonicalisation edge cases, Unicode, number formatting,
+signature verification, chain linkage, a chain with a gap, a chain edited after issue, and
+inclusion against a signed checkpoint. The vectors carry a published test key on purpose,
+so that a third party can verify without being given anything.
+
+Two implementations are published here, one in Rust and one in JavaScript, and both run
+the same vectors. That is not redundancy: a canonical form with one implementation is a
+convention, and the point of this format is that it outlives the company that wrote it.
