@@ -549,9 +549,11 @@ name = "vectors-gen"
 version = "0.1.0"
 dependencies = [
  "base64",
+ "hmac",
  "p256",
  "receipt-core",
  "serde_json",
+ "sha2",
 ]
 
 [[package]]
