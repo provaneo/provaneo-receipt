@@ -43,16 +43,18 @@ vectors, it is a format.
 
 ## Getting it
 
-Built binaries for Linux, macOS and Windows are on the
+Built binaries for Linux and Windows are on the
 [releases page](https://github.com/provaneo/provaneo-receipt/releases). Each archive
 carries the binary, the specification, the licence and the conformance vectors, so the
 first thing you can do after unpacking is check a receipt. The binaries are not
-code-signed, so macOS and Windows will say the publisher is unknown and ask you to
-confirm. `SHA256SUMS` in the release carries the digest of every archive, and the
-workflow that built them is in `.github/workflows/release.yml`.
+code-signed, so Windows will say the publisher is unknown and ask you to confirm.
+`SHA256SUMS` in the release carries the digest of every archive, and the workflow that
+built them is in `.github/workflows/release.yml`.
 
-From source, `cargo build --release -p receipt-cli` puts the same binary in
-`target/release`. The JavaScript implementation under `js/` needs nothing but Node.
+macOS builds follow in a later version. Until then, and on any other platform Rust
+targets, `cargo build --release -p receipt-cli` produces the same reader from the same
+source and puts it in `target/release`. The JavaScript implementation under `js/` needs
+nothing but Node.
 
 ## Checking a receipt yourself
 
