@@ -1,40 +1,44 @@
 # receipt/v1
 
-Companies are handing software agents real access to real systems: refunds, tickets,
-cloud permissions, code. The logs exist afterwards, but tying an action back to the
-person the agent was acting for, and to what it was allowed to do at that moment, takes
-work that has to be done in advance. This format is that work, done once.
+The record of one action taken by one software agent, an AI agent calling tools on real
+systems, signed so that anybody can check it: who delegated the authority, which agent
+acted, what it called, what the customer's own policy decided, and what happened.
 
-A receipt is the record of one action taken by one software agent: the human who
-delegated the authority, the agent that acted, the tool it called, what the customer's
-own policy decided, and what happened. It is signed, it is linked to the records either
-side of it, and anybody can check it without asking anyone for permission.
+`receipt/v1` is an open format from [Provaneo](https://provaneo.com). This repository is
+the format and the tool that checks it. It is Apache-2.0, and the specification is
+written so that an implementation never has to read our code.
 
-`receipt/v1` is an open format from [Provaneo](https://provaneo.com), and this repository
-is the format itself: the specification, a set of sample records anyone can test an
-implementation against, and a reader that checks a receipt on your own machine with no
-network call at any point. Apache-2.0, and the specification is written so that an
-implementation never has to read our code.
+## Where this fits
 
-- [What a receipt holds, field by field](https://provaneo.com/receipt/)
-- [How checking one works, in your browser](https://provaneo.com/verify/)
-- [Why any of this exists](https://provaneo.com)
+Provaneo, in one line: connect it to your agent, it writes a signed receipt for each tool
+call that goes through it, and anyone can check that receipt offline, with no account.
 
-New to this? [Checking a receipt, step by step](docs/checking-a-receipt.md) goes from the
-download to a checked record, on Windows, macOS or Linux, and explains every line of the
-result.
+That is three pieces, and this repository is two of them:
 
-## Try it in two minutes
+| Step | What it is | Where |
+| --- | --- | --- |
+| Connect | The recorder, which stands in the path of your agent's tool calls | [provaneo-recorder](https://github.com/provaneo/provaneo-recorder) |
+| Record | The format a receipt is written in | Here: `SPEC.md`, `schema/`, `vectors/` |
+| Check | The `provaneo` command, which proves a receipt | Here: the releases page |
 
-Download the reader from the [releases page](https://github.com/provaneo/provaneo-receipt/releases),
-unpack it, and check the receipt that comes with it:
+You do not need the recorder to start. A signed sample receipt comes with the checker, so
+you can see the whole thing work before you record anything of your own.
+
+## Check a receipt in two minutes
+
+Download the checker from the [releases page](https://github.com/provaneo/provaneo-receipt/releases),
+unpack it, and check the receipt that comes with it. In plain words that receipt says: an
+agent called `refund-bot`, acting for a named person, refunded 142.50 USD on a support
+ticket, against a policy rule that should have stopped it and was only watching.
 
 ```
-provaneo verify vectors/receipt/example-signed.json \
+./provaneo verify vectors/receipt/example-signed.json \
     --trust-root vectors/trust-root.json \
     --chain vectors/chain/segment.json \
     --checkpoint vectors/anchor/checkpoint.json
 ```
+
+On Windows, one line: `.\provaneo.exe verify vectors\receipt\example-signed.json --trust-root vectors\trust-root.json --chain vectors\chain\segment.json --checkpoint vectors\anchor\checkpoint.json`
 
 ```
 receipt_id   01JQ8F3K2M4P6R8T0V2X4Z6B8D
@@ -53,20 +57,39 @@ This output states what was checked. It is not a statement that the
 recorded action was correct, permitted or compliant.
 ```
 
-Four checks, each reported on its own line. The record is unchanged since it was issued,
-it was signed by a key that was valid at the time, the records around it line up, and it
-was in the ledger by the time the checkpoint says it was.
+Four checks, each reported on its own. The checker opens no network connection: there is
+no HTTP client anywhere in its dependency tree, which a test asserts and `cargo tree`
+confirms, and the trust root is a file you hand it rather than something it fetches.
 
-That closing statement is part of the output rather than a disclaimer about it. A valid
-signature says the record is the one the recorder issued and that nothing in it has
-changed. It says nothing about whether the action was a good idea.
+Change a value in that file and run it again. The signature turns invalid, the record
+stops matching the one of its name in the chain, and the inclusion proof no longer reaches
+the root it names. Three checks notice independently, and the one that still
+passes is `canonical`, because an edited file is still a well formed receipt.
+`vectors/receipt/example-edited.json` is that file, if you would rather not make one.
+Reformatting is the exception: reindent it, reorder the fields, put it on one line, and it
+still passes, because the signature covers the canonical form rather than your layout.
 
-To break it, change one character in the file and run it again. The signature turns
-invalid, the record stops matching the one of that name in the chain, and the inclusion
-proof no longer reaches the root it names. Three checks notice independently, and the
-one that still passes is the first line, because the edited file is still a well formed
-receipt. `vectors/receipt/example-edited.json` is that file, if you would rather not
-make one.
+**[Checking a receipt, step by step](docs/checking-a-receipt.md)** takes the same ground
+slowly, on Windows, macOS or Linux, and says what every line of that output means.
+
+## What a receipt cannot tell you
+
+A valid signature says the record is the one the recorder issued and that nothing in it
+has changed. It does not say the action was a good idea, and the output says so every
+time it runs.
+
+Nor can it prove that every action was recorded. An action the recorder never wrote down
+leaves nothing behind. What the chain and the checkpoint do is narrower and still worth
+having: a receipt that was written and later removed leaves a gap in the sequence, and an
+anchored batch cannot be rewritten afterwards without the published root disagreeing. The
+format's job is to make an edit or a deletion show up, not to make a silence impossible.
+
+There is a second limit worth stating plainly. If the same party hands you both the
+receipt and the trust root, a valid signature tells you the record has not changed since
+it was signed, and nothing about whether that party is honest. A trust root is worth
+something when you got it independently: published by the issuer at an address of their
+own, agreed in a contract, or pinned when the relationship started. The format assumes
+you obtained it that way; it cannot check that you did.
 
 ## What is here
 
@@ -78,85 +101,60 @@ make one.
 | `vectors/inputs/` | The files the sample's digests are taken over, so every hash in the examples can be recomputed. |
 | `crates/receipt-core` | The format in Rust: canonical form, digest, chain, signature, inclusion. |
 | `crates/receipt-cli` | The `provaneo` command. |
-| `js/` | The same format in JavaScript, no dependencies, for browsers and Node. |
+| `js/` | The same format in JavaScript, no dependencies, for browsers and Node: canonical form, digest, signature, chain and inclusion, the same five things the command does. |
 
-Two implementations is the point rather than an accident. A canonical form with one
-implementation is a convention; with two that agree byte for byte on the published
-vectors, it is a format.
+Two implementations, agreeing byte for byte on the published vectors, is what makes this a
+format rather than a convention.
 
-## Getting it
+## Getting the checker
 
-Built binaries for Linux and Windows are on the
-[releases page](https://github.com/provaneo/provaneo-receipt/releases). Each archive
-carries the binary, the specification, the licence and the conformance vectors, so the
-first thing you can do after unpacking is check a receipt. macOS builds follow in a later
-version; until then, and on any other platform, `cargo build --release -p receipt-cli`
-produces the same reader from the same source, and the JavaScript implementation under
-`js/` needs nothing but Node.
-
-The binaries are not code-signed yet, so Windows will say the publisher is unknown and
-ask you to confirm; [the guide](docs/checking-a-receipt.md) has the steps.
-`SHA256SUMS` in the release carries the digest of every archive, and the workflow that
-built them is in `.github/workflows/release.yml`: it builds from the tag, proves the
-binary both passes a good receipt and catches an edited one before packaging it, and does
-nothing else.
-
-## From source, and the ways it fails
+Binaries for Linux and Windows are on the releases page, each archive carrying the
+checker, the specification, the licence and the vectors. There is no macOS download yet,
+because GitHub is not currently giving this organisation a macOS machine to build on. On
+a Mac, and on any other platform:
 
 ```
-cargo run --bin provaneo -- verify vectors/receipt/example-signed.json \
-    --trust-root vectors/trust-root.json \
-    --chain vectors/chain/segment.json \
-    --checkpoint vectors/anchor/checkpoint.json
+cargo build --release -p receipt-cli
 ```
 
-The vectors carry a test key on purpose, so nobody has to be given anything to verify
-them. The same files, failing in the three ways a set of receipts can fail:
+The binaries are not code-signed yet, so Windows says the publisher is unknown if you
+double-click one and asks you to confirm. Run it from a terminal, as above, and that
+screen does not appear at all. `SHA256SUMS` in the release carries the digest of every
+archive, and `.github/workflows/release.yml` is the whole of how they were built: from the
+tag, proving the binary both passes a good receipt and catches an edited one before
+packaging it.
 
-```
-provaneo verify vectors/receipt/example-bad-signature.json --trust-root vectors/trust-root.json
-provaneo verify vectors/receipt/example-signed.json --chain vectors/chain/segment-tampered.json
-provaneo verify vectors/receipt/example-signed.json --chain vectors/chain/segment-gap.json
-```
-
-Other commands: `canonicalize` prints the bytes a signature is taken over, `digest`
-prints their SHA-256, and `keygen` and `sign` exist for producing test data.
-
-The exit status is 0 when no check failed and 1 when one did. A check that could not run,
-such as the chain check on a single receipt, is reported as not checked and does not fail
-the run. `--json` prints the same report for a machine.
-
-## Offline, as a property rather than a promise
-
-There is no HTTP client anywhere in the dependency tree, which `cargo tree` will confirm
-and a test in `crates/receipt-core/tests/conformance.rs` asserts. The trust root is a
-file the reader is given. Nothing in this repository can transmit parameter content,
-because no field carries any: `action.params_hash` is computed where the action happened.
+The other commands: `canonicalize` prints the bytes a signature is taken over, `digest`
+prints their SHA-256, and `keygen` and `sign` exist for making test data. Exit status is
+0 when no check failed and 1 when one did; a check that could not run, such as the chain
+check on a single receipt, is reported as not checked and does not fail the run. If you
+are scripting this, that distinction matters: forgetting `--chain` gives you exit 0 and a
+`not checked` line, not a failure, so read the verdicts rather than the exit status alone.
+`--json` prints the same report for a machine.
 
 ## Running the tests
 
 ```
-cargo test                 # the Rust suite, including the conformance vectors
-node --test js/*.test.mjs   # the JavaScript port against the same vectors
+cargo test                   # the Rust suite, including the conformance vectors
+node --test js/*.test.mjs    # the JavaScript port against the same vectors
 cargo run --bin make-vectors # regenerates vectors/ byte for byte
 ```
 
 The vectors regenerate identically on every machine: the keys are fixed constants and
 signing follows RFC 6979, so a regeneration that changes a byte is a change in the
-format, and the diff says so.
+format, and the diff says so. The three samples that fail on purpose are
+`example-bad-signature.json`, `segment-tampered.json` and `segment-gap.json`.
 
 ## Contributing
 
-Code contributions are not being accepted yet. When they are, a signed contributor
-agreement will be required, so that there is a clear record of who granted what, and the
-text will be the Apache Individual Contributor License Agreement with only the names
-changed. Issues are welcome in the meantime, and the most useful one is a reader of your
-own that disagrees with the vectors: that is either a bug in the vectors or a gap in the
-specification, and both matter.
+Code contributions are not open yet, and will need a signed agreement when they are.
+Issues are welcome, and the most useful one is a checker of your own that disagrees with
+the vectors: that is either a bug in the vectors or a gap in the specification, and both
+matter.
 
 The two private keys under `vectors/keys` are test keys, published deliberately, so that
-nobody needs to be given anything to verify what is here. They sign the samples in this
-repository and nothing else.
+nobody needs to be given anything to verify what is here. They sign the samples here and
+nothing else.
 
 ## Version
 

@@ -1,41 +1,69 @@
 # Checking a receipt
 
 A record nobody can check is a claim, not evidence. This page walks through checking one
-from start to finish, on Windows, macOS or Linux. It assumes you can open a terminal and
-nothing beyond that: no Rust, no GitHub account, no sign-up, and no account with us.
+from start to finish, on Windows or Linux from a download, or on a Mac by building it.
+It assumes you can open a terminal and nothing beyond that: no GitHub account, no
+sign-up, and no account with us.
 
-If you would rather not download anything, skip to the last section.
+Where this sits: [the recorder](https://github.com/provaneo/provaneo-recorder) writes a
+receipt for each tool call that goes through it,
+this format says what a receipt holds, and the checker here proves a receipt is the one
+that was issued. You are about to run the checker. You do not need the recorder first, because
+a signed sample receipt comes with it.
 
-## 1. Get the reader
+The sample you are about to check says this, in plain words: an agent called `refund-bot`,
+acting for a named person at a company, refunded 142.50 USD against a payment on a support
+ticket. A policy rule should have stopped it for exceeding that person's daily refund
+limit, and the refund went through anyway because the policy was only watching, not
+enforcing. That is the kind of thing a receipt is for.
+
+Four words you will meet before they are explained. The **trust root** is the file listing
+the public keys of whoever issued a receipt, and when each key was valid. The **chain** is
+the run of receipts either side of this one, each carrying the fingerprint of the one
+before, so a removed record leaves a gap. A **checkpoint** is a signed statement from a log
+that a batch of receipts existed by a certain time. The **vectors** are the sample records
+in this repository, signed with a published test key so anybody can check them without
+being given anything.
+
+If you would rather not download anything, skip to section 9.
+
+## 1. Get the checker
 
 Open the [releases page](https://github.com/provaneo/provaneo-receipt/releases) and take
-the file for your system:
+the file for your system. Where the names below say `vX.Y.Z`, the page shows the real
+version, such as `v0.1.5`:
 
 | Your system | The file |
 | --- | --- |
 | Windows | `provaneo-vX.Y.Z-windows-x86_64.zip` |
-| Mac, Apple silicon (M1 and later) | Not published yet. See below. |
-| Mac, Intel | Not published yet. See below. |
 | Linux | `provaneo-vX.Y.Z-linux-x86_64.tar.gz` |
+| Mac | Not published yet. Build it instead: see the end of this section. |
 
-Each archive holds the reader, the specification, the licence, and a folder of sample
+Each archive holds the checker, the specification, the licence, and a folder of sample
 receipts to check. Nothing else, and nothing that runs on its own.
-
-macOS downloads are not published yet. On a Mac,
-`cargo build --release -p receipt-cli` builds the same reader from the same source and
-puts it in `target/release`, and every step below then reads the same. The rest of this
-page applies either way.
 
 `SHA256SUMS` on the same page lists the fingerprint of every file, if you want to confirm
 that what you downloaded is what was published. On Windows,
 `Get-FileHash .\provaneo-vX.Y.Z-windows-x86_64.zip` prints it; on macOS and Linux,
 `shasum -a 256 <file>`. Compare it with the line in `SHA256SUMS`. This is optional.
 
+On a Mac, build it instead. Install [Rust](https://rustup.rs), then paste these four
+lines:
+
+```
+git clone https://github.com/provaneo/provaneo-receipt.git
+cd provaneo-receipt
+cargo build --release -p receipt-cli
+cp target/release/provaneo .
+```
+
+That leaves the same checker, and the samples, exactly where the commands below expect
+them. Skip to section 4.
+
 ## 2. Unpack it
 
 - **Windows**: right-click the file, choose Extract All, and pick a folder you can find
   again.
-- **macOS**: double-click the file. A folder appears beside it.
 - **Linux**: `tar -xzf provaneo-vX.Y.Z-linux-x86_64.tar.gz`
 
 ## 3. Open a terminal in that folder
@@ -66,20 +94,38 @@ something real to check before you have records of your own.
     --checkpoint vectors/anchor/checkpoint.json
 ```
 
-You should see four checks, each with its own verdict, and two closing lines.
+```
+receipt_id   01JQ8F3K2M4P6R8T0V2X4Z6B8D
+digest       sha256:b67e8578931eb656bdb6480539b9e5259d994fd72e00895a97fac7b811ac39bb
+canonical    ok              (jcs/rfc8785, 1,904 bytes)
+signature    valid           (ecdsa-p256-sha256, key ten_8f2c1a/2026-12,
+                              epoch valid 2026-12-01 to 2027-03-01)
+chain        contiguous      (5 receipts, sequence 418,820 to 418,824,
+                              the segment starts at the genesis digest)
+inclusion    proved          (checkpoint ckpt_00091422, log index 8,841,203, logged
+                              2026-12-20T16:42:51.004Z,
+                              checkpoint signed by provaneo-test-log/2026, covering
+                              sequence 418,820 to 418,824)
+
+This output states what was checked. It is not a statement that the
+recorded action was correct, permitted or compliant.
+```
+
+Four checks, each with its own verdict, and two closing lines.
 
 ## 5. What each line means
 
 | Line | Reading it |
 | --- | --- |
+| `receipt_id` | The identifier the recorder gave this record. An identifier survives an edit, so it is a label, never evidence. |
 | `digest` | The fingerprint of this record. Every other check refers back to it, and it is what the next record in the chain carries. |
 | `canonical ok` | The file is a well formed receipt, and its bytes are the exact bytes a signature is taken over. |
 | `signature valid` | The record is the one the recorder issued, it has not changed since, and the key that signed it was valid at the time. |
 | `chain contiguous` | The run of records you supplied is unbroken, and this record is one of them. |
-| `inclusion proved` | The record was in the ledger no later than the checkpoint that covers it, which is what fixes when it existed. |
+| `inclusion proved` | The record was in the log no later than the checkpoint that covers it, which is what fixes when it existed. |
 
 A check that could not run says `not checked` rather than passing quietly. Handing the
-reader a single receipt with no chain gives you `chain not checked`, and that is the
+checker a single receipt with no chain gives you `chain not checked`, and that is the
 honest answer: one record cannot be walked back.
 
 The last two lines say that the output states what was checked, and that it is not a
@@ -125,7 +171,8 @@ inclusion    not proved      (the path does not reach the root the proof names)
 Inclusion is checked here without a checkpoint because the proof travels inside the
 receipt, and an edited record no longer hashes up to the root that proof names.
 
-The first line still passes, because an edited receipt is still a well formed receipt.
+The `canonical` line still passes, and it should: an edited receipt is still a well
+formed receipt.
 
 Make your own if you prefer: open `vectors/receipt/example-signed.json` in any text
 editor, change a value inside it, save it under a new name and run that. Reformatting is
@@ -141,12 +188,18 @@ The same command, with your own files. You need:
 - the trust root of whoever issued it, which carries the public keys and the period each
   one was valid for;
 - optionally the run of records around it, to check the chain;
-- optionally the signed checkpoint named in the receipt's anchor, to check inclusion.
+- optionally the signed checkpoint named in the receipt's anchor. Inclusion is checked
+  either way, because the proof travels inside the receipt; the checkpoint is what turns
+  a recomputed root into a proved one, since a proof names the root it expects.
 
 Leave out what you do not have. Each check reports separately, so a receipt with no
 checkpoint still gives you a full answer about its signature.
 
-The reader makes no network call at any point. There is no HTTP client inside it, and
+If you are calling this from a script, read the verdicts rather than the exit status
+alone. A check that could not run is reported as `not checked` and does not fail the run,
+so forgetting `--chain` gives you exit 0 on a receipt whose chain nobody looked at.
+
+The checker makes no network call at any point. There is no HTTP client inside it, and
 nothing you check is sent anywhere.
 
 ## 8. If something goes wrong
@@ -154,11 +207,6 @@ nothing you check is sent anywhere.
 **Windows says it protected your PC.** The downloads are not code-signed yet. Click More
 info, then Run anyway. Running it from a terminal, as above, does not raise that screen at
 all.
-
-**macOS says the developer cannot be verified.** Same cause. Open System Settings, go to
-Privacy & Security, scroll to Security, and click Open Anyway, which appears for about an
-hour after you tried to run it. Or clear the download mark from the terminal with
-`xattr -d com.apple.quarantine ./provaneo` and run it again.
 
 **`command not found` or `not recognized`.** You are not in the folder you unpacked, or
 you left off the `./` at the front on macOS and Linux. `ls` or `dir` should show
@@ -168,23 +216,30 @@ you left off the `./` at the front on macOS and Linux. `ls` or `dir` should show
 
 **`digest is not 64 hex characters`.** The file holds a shortened hash such as
 `sha256:9c1f...a37b`, which appears in documentation rather than in a real record. A
-reader that accepted it would be accepting anything.
+checker that accepted it would be accepting anything.
 
 **`no trust root; pass --trust-root`.** The signature cannot be checked without the keys.
 The sample trust root is in the archive at `vectors/trust-root.json`.
 
 ## 9. Without downloading anything
 
-[provaneo.com/verify](https://provaneo.com/verify/) does the first steps in your browser:
-paste a receipt, and the page puts it into canonical form and computes its digest without
-sending it anywhere.
+[provaneo.com/verify](https://provaneo.com/verify/) takes a receipt in your browser and
+shows you its canonical form and its digest, without sending it anywhere. It stops short
+of the signature, so it tells you what a record is, not that it is genuine. For that you
+need the checker.
 
-The `js/` folder in this repository is the same format implemented in JavaScript with no
-dependencies. `node --test js/*.test.mjs` runs it against the same samples, if you have
-Node and would rather read a hundred lines of JavaScript than trust a binary.
+If your objection is to running a binary rather than to downloading, the `js/` folder in
+this repository is the same format in JavaScript, with no dependencies: a hundred lines
+you can read before you run them. That one is a download, of the repository.
 
 ## 10. Going deeper
 
 `SPEC.md` is the specification: every field, the canonical form, how the chain and the
 anchor are built, and how a verifier is expected to behave. It is written so that somebody
 can implement the format without reading any of our code.
+
+To produce receipts of your own rather than check the samples, you want
+[the recorder](https://github.com/provaneo/provaneo-recorder). It stands in the path of
+your agent's tool calls and writes a receipt for each one, which is the other half of
+this. Its own guide, `docs/connecting-your-app.md`, names the file you open in four common
+apps.

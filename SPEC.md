@@ -48,7 +48,7 @@ missing one.
 | `tenant_id` | string | Opaque tenant identifier. Never a customer name. |
 | `sequence` | integer | Per-tenant monotonic position, assigned where the chain is assembled. |
 | `prev_hash` | string | `sha256:` and the digest of the previous receipt's canonical form. The first receipt in a chain carries the genesis digest of section 6. |
-| `principal` | object | The human. `type` (`human`, `scheduled`, `system`), `subject`, `idp`, `email_hash`, `delegation_id`, `delegated_at`. `email_hash` is keyed per tenant, never a bare digest of the address, and is still personal data. Where no human is behind the action, `type` is `system`, and that absence is itself the finding. |
+| `principal` | object | The human. `type` (`human`, `scheduled`, `system`), `subject`, `idp`, `email_hash`, `delegation_id`, `delegated_at`. `email_hash` is keyed per tenant, never a bare digest of the address, and is still personal data; see below. The principal is **declared by the recorder, not authenticated**: a verifier can confirm that the declaration has not changed since it was signed, and cannot confirm that the named person was the person. Where no human is behind the action, `type` is `system`, and that absence is itself the finding. |
 | `agent` | object | `id` (SPIFFE identifier where available, otherwise a stable name), `name`, `version`, `build_digest`, `runtime`. |
 | `invocation` | object | `chain` (ordered hops, each `hop`, `actor`, and `receipt_id` where that hop was itself recorded), `trigger`, `session_id`, `trace_id` in W3C trace context form. |
 | `action` | object | `protocol` with its revision, `transport`, `tool`, `tool_digest`, `params_hash`, `params_schema_hash`, `selectors`, `resource`. |
@@ -134,6 +134,28 @@ publishes every epoch with its validity window, and a verifier checks that the r
 Signing is deterministic in the reference implementation, following RFC 6979, which is
 why the published vectors are byte-identical on every regeneration. Deterministic nonces
 are recommended and not required: a verifier cannot tell the difference and must not try.
+
+### `principal.email_hash`
+
+`email_hash` is `sha256:` and the lower-case hex of HMAC-SHA256 over the address, under a
+key the tenant holds:
+
+```
+email_hash = "sha256:" || hex(HMAC-SHA256(tenant_email_key, address))
+```
+
+The address is trimmed of surrounding whitespace, lower-cased, and normalised to
+Unicode NFC. Nothing else is done to it: a plus tag is not stripped, a dot is not removed,
+and a domain alias is not resolved, because two addresses that a mail provider happens to
+treat alike are still two addresses to a reader.
+
+`tenant_email_key` is at least 32 random bytes, generated per tenant, independent of the
+signing key, and held only by the tenant. It does not rotate with the signing epoch: a
+rotation would make the same person hash to two values and break the one thing the field
+is for, which is joining that person's records together. The field is optional, and a
+recorder with no key configured leaves it out. Leaving it out is correct; a bare digest of
+an address is not, because an address is short enough to guess and a bare digest of one
+can be reversed by trying candidates.
 
 ## 6. Chain
 
