@@ -1,8 +1,8 @@
 [
   {
     "action": {
-      "params_hash": "sha256:c41d8cd98f00b204e9800998ecf8427e5f1b2a3c4d5e6f708192a3b4c5d688ff",
-      "params_schema_hash": "sha256:5f10a7c3b9e2d84f06153a7c9b2e4d80f6a3c17b52d9e08f4a1c63b7d5e02b77",
+      "params_hash": "sha256:b42054c690018e10936c37c95779865152311525d81a13a1d4903b5b61fa6fe5",
+      "params_schema_hash": "sha256:1252ea99b36994e8d03dcd2940d7158b60d7f75b6dbb50c35e6b892d6bdd230d",
       "protocol": "mcp/2026-07-28",
       "resource": {
         "estate": "support",
@@ -12,11 +12,11 @@
         "currency": "USD"
       },
       "tool": "zendesk.tickets.read",
-      "tool_digest": "sha256:7ab2c05e91d4f3608b7a25c1d09e4fb6382a7c15d0e9b64f3a81c27d50b94e19",
+      "tool_digest": "sha256:48be41dc02cfde4d219c968f1c204ab8efd6bc745d8c2b74d9bb7220bb6a8dfd",
       "transport": "streamable-http"
     },
     "agent": {
-      "build_digest": "sha256:1b0e9c4d7a2f58e13b06c9a47d2e1f8053b6c4a9d70e2f1b8c35a6d49e07f244",
+      "build_digest": "sha256:87bbdb0e7ea7bc741bbdfd3286045ed13bf5f1613309cbfa39116e353e14aa14",
       "id": "spiffe://acme.example/ns/prod/agent/support-triage",
       "name": "support-triage",
       "runtime": "python/3.12 langgraph/0.6.2",
@@ -29,19 +29,19 @@
         "leaf_index": 0,
         "path": [
           {
-            "hash": "sha256:7b0838a487db95a6a943df25484b6e535f467685913d5f8c36c4bb41209ee233",
+            "hash": "sha256:880e6b842b416b4af1b96017da407d2281ad46cf66230df49830a43d7f823def",
             "side": "right"
           },
           {
-            "hash": "sha256:72715a131080302926d4179d1aa3bf43706e8402d32564b5c79f793bd1805b00",
+            "hash": "sha256:1219098d9d56ec6b129965c6c41abeb15ea583ebd432ed413f9fc2912453ced4",
             "side": "right"
           },
           {
-            "hash": "sha256:503c3e6a99e77d592c7cc55bd69dffcbe11670c748ce0234c81cd27832271565",
+            "hash": "sha256:34740cfc45aa06ad55e86359adf138ae65f49afde6b7f3500ae776c31d2bf8fc",
             "side": "right"
           }
         ],
-        "root": "sha256:277ad0a228027312c72d9bd14ccc97663795e2f4613607743c01040334a8c360",
+        "root": "sha256:72c7f3f4151fb32fa51cd4de95d94500ba50ae9f70adfc935aa20bea663eb1e3",
         "tree_size": 5
       },
       "index": 8841203,
@@ -68,7 +68,7 @@
       "status": "succeeded"
     },
     "policy": {
-      "bundle_digest": "sha256:2d9a6f1b83c04e7d25a9b31f6c8e0d47a25b9c13f8e06d2a4b71c58d39e0c105",
+      "bundle_digest": "sha256:06706848ff09b20924da31384bc66b1b056ca49e0baffb5877a42a836dcdf123",
       "bundle_id": "pb_2026_12_18_a",
       "decision": "allow",
       "engine": "cedar/4.11.0",
@@ -81,7 +81,7 @@
     "principal": {
       "delegated_at": "2026-11-04T09:12:44.000Z",
       "delegation_id": "del_77a3f1",
-      "email_hash": "sha256:4e77b1a6c9f0d3e21b8475a0c6f39d5e2a7c1b840f9e36d2a5c80b17e4d93f1c",
+      "email_hash": "sha256:511642435ed070b17da7b5fbc86554c16077e4fe814802f24b1200499c841743",
       "idp": "https://acme.okta.com",
       "subject": "00u1a9ztv2QkLmN0h7",
       "type": "human"
@@ -93,14 +93,14 @@
       "alg": "ecdsa-p256-sha256",
       "canonicalization": "jcs/rfc8785",
       "key_id": "ten_8f2c1a/2026-12",
-      "value": "ioUZVmcLkXnThxEDsqJrvwozPJoldbhbb+FLz2KcDS+nb6TPPF4M1YZq7q5VKRZyYDV7KskjDQrvhm+ZIESXHg=="
+      "value": "rYrAOb7n5F8TkZG+uaRFN9C69vKu0ae935hBJtxlZY/RUZZyqX7pjMvlnTca55CVe9/RStel6k+sghIvdFpscA=="
     },
     "tenant_id": "ten_8f2c1a"
   },
   {
     "action": {
-      "params_hash": "sha256:c41d8cd98f00b204e9800998ecf8427e5f1b2a3c4d5e6f708192a3b4c5d688ff",
-      "params_schema_hash": "sha256:5f10a7c3b9e2d84f06153a7c9b2e4d80f6a3c17b52d9e08f4a1c63b7d5e02b77",
+      "params_hash": "sha256:b42054c690018e10936c37c95779865152311525d81a13a1d4903b5b61fa6fe5",
+      "params_schema_hash": "sha256:1252ea99b36994e8d03dcd2940d7158b60d7f75b6dbb50c35e6b892d6bdd230d",
       "protocol": "mcp/2026-07-28",
       "resource": {
         "estate": "support",
@@ -110,11 +110,11 @@
         "currency": "USD"
       },
       "tool": "crm.contacts.read",
-      "tool_digest": "sha256:7ab2c05e91d4f3608b7a25c1d09e4fb6382a7c15d0e9b64f3a81c27d50b94e19",
+      "tool_digest": "sha256:48be41dc02cfde4d219c968f1c204ab8efd6bc745d8c2b74d9bb7220bb6a8dfd",
       "transport": "streamable-http"
     },
     "agent": {
-      "build_digest": "sha256:1b0e9c4d7a2f58e13b06c9a47d2e1f8053b6c4a9d70e2f1b8c35a6d49e07f244",
+      "build_digest": "sha256:87bbdb0e7ea7bc741bbdfd3286045ed13bf5f1613309cbfa39116e353e14aa14",
       "id": "spiffe://acme.example/ns/prod/agent/support-triage",
       "name": "support-triage",
       "runtime": "python/3.12 langgraph/0.6.2",
@@ -127,19 +127,19 @@
         "leaf_index": 1,
         "path": [
           {
-            "hash": "sha256:b245a7f3bf00a928197e63cb82c5896fc42be05ada44c6362730525e12e4f36c",
+            "hash": "sha256:3f6df720982de1a694ca0af2fcdf7564a6a7d1f0dd9842e47e584c61593fa838",
             "side": "left"
           },
           {
-            "hash": "sha256:72715a131080302926d4179d1aa3bf43706e8402d32564b5c79f793bd1805b00",
+            "hash": "sha256:1219098d9d56ec6b129965c6c41abeb15ea583ebd432ed413f9fc2912453ced4",
             "side": "right"
           },
           {
-            "hash": "sha256:503c3e6a99e77d592c7cc55bd69dffcbe11670c748ce0234c81cd27832271565",
+            "hash": "sha256:34740cfc45aa06ad55e86359adf138ae65f49afde6b7f3500ae776c31d2bf8fc",
             "side": "right"
           }
         ],
-        "root": "sha256:277ad0a228027312c72d9bd14ccc97663795e2f4613607743c01040334a8c360",
+        "root": "sha256:72c7f3f4151fb32fa51cd4de95d94500ba50ae9f70adfc935aa20bea663eb1e3",
         "tree_size": 5
       },
       "index": 8841203,
@@ -166,7 +166,7 @@
       "status": "succeeded"
     },
     "policy": {
-      "bundle_digest": "sha256:2d9a6f1b83c04e7d25a9b31f6c8e0d47a25b9c13f8e06d2a4b71c58d39e0c105",
+      "bundle_digest": "sha256:06706848ff09b20924da31384bc66b1b056ca49e0baffb5877a42a836dcdf123",
       "bundle_id": "pb_2026_12_18_a",
       "decision": "allow",
       "engine": "cedar/4.11.0",
@@ -175,11 +175,11 @@
       "matched": [],
       "mode": "observed"
     },
-    "prev_hash": "sha256:b0aaa3cb38efdae68b3c0c0daea82b3057415d470eac81ed7ade30adc3e3dafa",
+    "prev_hash": "sha256:915de9871e706ee76193910c9df8af86ba8732e5eb046c82012847e4dfaccba7",
     "principal": {
       "delegated_at": "2026-11-04T09:12:44.000Z",
       "delegation_id": "del_77a3f1",
-      "email_hash": "sha256:4e77b1a6c9f0d3e21b8475a0c6f39d5e2a7c1b840f9e36d2a5c80b17e4d93f1c",
+      "email_hash": "sha256:511642435ed070b17da7b5fbc86554c16077e4fe814802f24b1200499c841743",
       "idp": "https://acme.okta.com",
       "subject": "00u1a9ztv2QkLmN0h7",
       "type": "human"
@@ -191,14 +191,14 @@
       "alg": "ecdsa-p256-sha256",
       "canonicalization": "jcs/rfc8785",
       "key_id": "ten_8f2c1a/2026-12",
-      "value": "DwnvWk7IiHZaBfw4WeQ+BSc6KQrYwkbDAjOpTSSB1oZmm7zZXCFY6jgrIp2LSjdfNev33tUAUnTQZr9jEsrxJA=="
+      "value": "lb3tMw4mi2TFIYzpaSBeL3OsM46E62ACEbT2cf+ll5crj12XKyxu2DHFDEYCJyUaTrZwLmJASlORMdnifmRy1w=="
     },
     "tenant_id": "ten_8f2c1a"
   },
   {
     "action": {
-      "params_hash": "sha256:c41d8cd98f00b204e9800998ecf8427e5f1b2a3c4d5e6f708192a3b4c5d688ff",
-      "params_schema_hash": "sha256:5f10a7c3b9e2d84f06153a7c9b2e4d80f6a3c17b52d9e08f4a1c63b7d5e02b77",
+      "params_hash": "sha256:b42054c690018e10936c37c95779865152311525d81a13a1d4903b5b61fa6fe5",
+      "params_schema_hash": "sha256:1252ea99b36994e8d03dcd2940d7158b60d7f75b6dbb50c35e6b892d6bdd230d",
       "protocol": "mcp/2026-07-28",
       "resource": {
         "estate": "payments",
@@ -209,11 +209,11 @@
         "currency": "USD"
       },
       "tool": "payments.refunds.create",
-      "tool_digest": "sha256:7ab2c05e91d4f3608b7a25c1d09e4fb6382a7c15d0e9b64f3a81c27d50b94e19",
+      "tool_digest": "sha256:48be41dc02cfde4d219c968f1c204ab8efd6bc745d8c2b74d9bb7220bb6a8dfd",
       "transport": "streamable-http"
     },
     "agent": {
-      "build_digest": "sha256:1b0e9c4d7a2f58e13b06c9a47d2e1f8053b6c4a9d70e2f1b8c35a6d49e07f244",
+      "build_digest": "sha256:87bbdb0e7ea7bc741bbdfd3286045ed13bf5f1613309cbfa39116e353e14aa14",
       "id": "spiffe://acme.example/ns/prod/agent/refund-bot",
       "name": "refund-bot",
       "runtime": "python/3.12 langgraph/0.6.2",
@@ -226,19 +226,19 @@
         "leaf_index": 2,
         "path": [
           {
-            "hash": "sha256:5963ab8ccf84116f550ca21d319a2fb0fefc65c4986a8f57615c93574bcb4e1b",
+            "hash": "sha256:03e2a72ea2dc239adcd90c78e4449b01e9233c079e52d767a01fdb08cc65237c",
             "side": "right"
           },
           {
-            "hash": "sha256:33b7d4b85bc55d8c53885f22f002aba56810744313e28ec6cb509ea3ad960321",
+            "hash": "sha256:57f5d335e6572c48e24649d6f939f46c03e23ce8e3b5dd29bf659591c8d528fc",
             "side": "left"
           },
           {
-            "hash": "sha256:503c3e6a99e77d592c7cc55bd69dffcbe11670c748ce0234c81cd27832271565",
+            "hash": "sha256:34740cfc45aa06ad55e86359adf138ae65f49afde6b7f3500ae776c31d2bf8fc",
             "side": "right"
           }
         ],
-        "root": "sha256:277ad0a228027312c72d9bd14ccc97663795e2f4613607743c01040334a8c360",
+        "root": "sha256:72c7f3f4151fb32fa51cd4de95d94500ba50ae9f70adfc935aa20bea663eb1e3",
         "tree_size": 5
       },
       "index": 8841203,
@@ -270,7 +270,7 @@
       "status": "succeeded"
     },
     "policy": {
-      "bundle_digest": "sha256:2d9a6f1b83c04e7d25a9b31f6c8e0d47a25b9c13f8e06d2a4b71c58d39e0c105",
+      "bundle_digest": "sha256:06706848ff09b20924da31384bc66b1b056ca49e0baffb5877a42a836dcdf123",
       "bundle_id": "pb_2026_12_18_a",
       "decision": "deny",
       "engine": "cedar/4.11.0",
@@ -281,11 +281,11 @@
       ],
       "mode": "observed"
     },
-    "prev_hash": "sha256:7d4bdd20d7ee58b00533c2d4881d8151f2f6c5dd9278f2ac9a2a391907a4ee53",
+    "prev_hash": "sha256:0141ef4b40ef07ab98781b49f6e3049d2f1a878b1632f0210277413369033120",
     "principal": {
       "delegated_at": "2026-11-04T09:12:44.000Z",
       "delegation_id": "del_77a3f1",
-      "email_hash": "sha256:4e77b1a6c9f0d3e21b8475a0c6f39d5e2a7c1b840f9e36d2a5c80b17e4d93f1c",
+      "email_hash": "sha256:511642435ed070b17da7b5fbc86554c16077e4fe814802f24b1200499c841743",
       "idp": "https://acme.okta.com",
       "subject": "00u1a9ztv2QkLmN0h7",
       "type": "human"
@@ -297,14 +297,14 @@
       "alg": "ecdsa-p256-sha256",
       "canonicalization": "jcs/rfc8785",
       "key_id": "ten_8f2c1a/2026-12",
-      "value": "erFwP7PBVoOtTbRKV90vaTEmXgcletxTU60KFqY4m4LSfR8LQj4APsRJggOTJ71b9a7lvrCvjCCoCA4fx4hcww=="
+      "value": "WOQib3dccObWc4GNEerHx/khcpTXZ1FrNJ/CbOHaJ8dF62/mX49XPypDWmcQ533UWpXCXz+VrZX4E1BHiOuGhw=="
     },
     "tenant_id": "ten_8f2c1a"
   },
   {
     "action": {
-      "params_hash": "sha256:c41d8cd98f00b204e9800998ecf8427e5f1b2a3c4d5e6f708192a3b4c5d688ff",
-      "params_schema_hash": "sha256:5f10a7c3b9e2d84f06153a7c9b2e4d80f6a3c17b52d9e08f4a1c63b7d5e02b77",
+      "params_hash": "sha256:b42054c690018e10936c37c95779865152311525d81a13a1d4903b5b61fa6fe5",
+      "params_schema_hash": "sha256:1252ea99b36994e8d03dcd2940d7158b60d7f75b6dbb50c35e6b892d6bdd230d",
       "protocol": "mcp/2026-07-28",
       "resource": {
         "estate": "payments",
@@ -314,11 +314,11 @@
         "currency": "USD"
       },
       "tool": "payments.refunds.create",
-      "tool_digest": "sha256:7ab2c05e91d4f3608b7a25c1d09e4fb6382a7c15d0e9b64f3a81c27d50b94e19",
+      "tool_digest": "sha256:48be41dc02cfde4d219c968f1c204ab8efd6bc745d8c2b74d9bb7220bb6a8dfd",
       "transport": "streamable-http"
     },
     "agent": {
-      "build_digest": "sha256:1b0e9c4d7a2f58e13b06c9a47d2e1f8053b6c4a9d70e2f1b8c35a6d49e07f244",
+      "build_digest": "sha256:87bbdb0e7ea7bc741bbdfd3286045ed13bf5f1613309cbfa39116e353e14aa14",
       "id": "spiffe://acme.example/ns/prod/agent/refund-bot",
       "name": "refund-bot",
       "runtime": "python/3.12 langgraph/0.6.2",
@@ -331,19 +331,19 @@
         "leaf_index": 3,
         "path": [
           {
-            "hash": "sha256:e8c43fd9c635a190c0819f9f6eb2a8ea21a45c690aa2a70bd858cf223a617251",
+            "hash": "sha256:19c3430968f8fd5c6879ac5361ea5be3dd4ca84a8aff13bfaca28882c135aa24",
             "side": "left"
           },
           {
-            "hash": "sha256:33b7d4b85bc55d8c53885f22f002aba56810744313e28ec6cb509ea3ad960321",
+            "hash": "sha256:57f5d335e6572c48e24649d6f939f46c03e23ce8e3b5dd29bf659591c8d528fc",
             "side": "left"
           },
           {
-            "hash": "sha256:503c3e6a99e77d592c7cc55bd69dffcbe11670c748ce0234c81cd27832271565",
+            "hash": "sha256:34740cfc45aa06ad55e86359adf138ae65f49afde6b7f3500ae776c31d2bf8fc",
             "side": "right"
           }
         ],
-        "root": "sha256:277ad0a228027312c72d9bd14ccc97663795e2f4613607743c01040334a8c360",
+        "root": "sha256:72c7f3f4151fb32fa51cd4de95d94500ba50ae9f70adfc935aa20bea663eb1e3",
         "tree_size": 5
       },
       "index": 8841203,
@@ -370,7 +370,7 @@
       "status": "succeeded"
     },
     "policy": {
-      "bundle_digest": "sha256:2d9a6f1b83c04e7d25a9b31f6c8e0d47a25b9c13f8e06d2a4b71c58d39e0c105",
+      "bundle_digest": "sha256:06706848ff09b20924da31384bc66b1b056ca49e0baffb5877a42a836dcdf123",
       "bundle_id": "pb_2026_12_18_a",
       "decision": "allow_with_obligations",
       "engine": "cedar/4.11.0",
@@ -379,11 +379,11 @@
       "matched": [],
       "mode": "observed"
     },
-    "prev_hash": "sha256:294cc9a42b7bc835b197b12224cd458c53b5a2357349a84d8350f81a1fb898a4",
+    "prev_hash": "sha256:b67e8578931eb656bdb6480539b9e5259d994fd72e00895a97fac7b811ac39bb",
     "principal": {
       "delegated_at": "2026-11-04T09:12:44.000Z",
       "delegation_id": "del_77a3f1",
-      "email_hash": "sha256:4e77b1a6c9f0d3e21b8475a0c6f39d5e2a7c1b840f9e36d2a5c80b17e4d93f1c",
+      "email_hash": "sha256:511642435ed070b17da7b5fbc86554c16077e4fe814802f24b1200499c841743",
       "idp": "https://acme.okta.com",
       "subject": "00u1a9ztv2QkLmN0h7",
       "type": "human"
@@ -395,14 +395,14 @@
       "alg": "ecdsa-p256-sha256",
       "canonicalization": "jcs/rfc8785",
       "key_id": "ten_8f2c1a/2026-12",
-      "value": "kvPCOHRAhImp/D0sU8AsEf72Kj7qERPPmy8ZpgS4l9YXbES9fD0TMlyP0rW6ScloGZM2lMjZ5aznDyPYAsoIGQ=="
+      "value": "maUwUAO5gE2Pl+Hgl2Tdw8+cAbEoFAI29oO7rA16H4EzbrY2rxavQZSObQJWgZKyHkLse/hC7ZMQdbOc+xGtaQ=="
     },
     "tenant_id": "ten_8f2c1a"
   },
   {
     "action": {
-      "params_hash": "sha256:c41d8cd98f00b204e9800998ecf8427e5f1b2a3c4d5e6f708192a3b4c5d688ff",
-      "params_schema_hash": "sha256:5f10a7c3b9e2d84f06153a7c9b2e4d80f6a3c17b52d9e08f4a1c63b7d5e02b77",
+      "params_hash": "sha256:b42054c690018e10936c37c95779865152311525d81a13a1d4903b5b61fa6fe5",
+      "params_schema_hash": "sha256:1252ea99b36994e8d03dcd2940d7158b60d7f75b6dbb50c35e6b892d6bdd230d",
       "protocol": "mcp/2026-07-28",
       "resource": {
         "estate": "identity",
@@ -412,11 +412,11 @@
         "currency": "USD"
       },
       "tool": "revocation.plan.execute",
-      "tool_digest": "sha256:7ab2c05e91d4f3608b7a25c1d09e4fb6382a7c15d0e9b64f3a81c27d50b94e19",
+      "tool_digest": "sha256:48be41dc02cfde4d219c968f1c204ab8efd6bc745d8c2b74d9bb7220bb6a8dfd",
       "transport": "streamable-http"
     },
     "agent": {
-      "build_digest": "sha256:1b0e9c4d7a2f58e13b06c9a47d2e1f8053b6c4a9d70e2f1b8c35a6d49e07f244",
+      "build_digest": "sha256:87bbdb0e7ea7bc741bbdfd3286045ed13bf5f1613309cbfa39116e353e14aa14",
       "id": "spiffe://acme.example/ns/prod/agent/control-plane",
       "name": "control-plane",
       "runtime": "python/3.12 langgraph/0.6.2",
@@ -429,11 +429,11 @@
         "leaf_index": 4,
         "path": [
           {
-            "hash": "sha256:97f15a7feb2c91f729f66fbdc9d9cef983785ea89b27ee797b07e4aefe758b52",
+            "hash": "sha256:d4fe38a72f231f4b08d480677f2f32b667ec82e37bf58fd1a677aa7feb82d95e",
             "side": "left"
           }
         ],
-        "root": "sha256:277ad0a228027312c72d9bd14ccc97663795e2f4613607743c01040334a8c360",
+        "root": "sha256:72c7f3f4151fb32fa51cd4de95d94500ba50ae9f70adfc935aa20bea663eb1e3",
         "tree_size": 5
       },
       "index": 8841203,
@@ -460,7 +460,7 @@
       "status": "succeeded"
     },
     "policy": {
-      "bundle_digest": "sha256:2d9a6f1b83c04e7d25a9b31f6c8e0d47a25b9c13f8e06d2a4b71c58d39e0c105",
+      "bundle_digest": "sha256:06706848ff09b20924da31384bc66b1b056ca49e0baffb5877a42a836dcdf123",
       "bundle_id": "pb_2026_12_18_a",
       "decision": "allow",
       "engine": "cedar/4.11.0",
@@ -469,11 +469,11 @@
       "matched": [],
       "mode": "observed"
     },
-    "prev_hash": "sha256:2b309ab6aded360358976ca29db64efcc9481e49c45b514e83a69bd380a24162",
+    "prev_hash": "sha256:c146d021dcefcbf5b651f784123050424716c57730bee735dfbbe57366acc370",
     "principal": {
       "delegated_at": "2026-11-04T09:12:44.000Z",
       "delegation_id": "del_77a3f1",
-      "email_hash": "sha256:4e77b1a6c9f0d3e21b8475a0c6f39d5e2a7c1b840f9e36d2a5c80b17e4d93f1c",
+      "email_hash": "sha256:511642435ed070b17da7b5fbc86554c16077e4fe814802f24b1200499c841743",
       "idp": "https://acme.okta.com",
       "subject": "00u1a9ztv2QkLmN0h7",
       "type": "human"
@@ -485,7 +485,7 @@
       "alg": "ecdsa-p256-sha256",
       "canonicalization": "jcs/rfc8785",
       "key_id": "ten_8f2c1a/2026-12",
-      "value": "LEcpDjnQOx730YR/YjxEu2OmNuMRvtc6Ahg0M3nYJ6C/e7nQmM8diOSTLrXDyQL+B+A21UlRAeNCx9PvAr3gYA=="
+      "value": "Hfq9Bs0L45Mn+fy6JefdVsNCbHV4hyx045lEHZznbx5n2phmDQgbP2HWxNKu/O89IJt90D9lOw2MK9uB3zFHEw=="
     },
     "tenant_id": "ten_8f2c1a"
   }

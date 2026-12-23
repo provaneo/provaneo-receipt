@@ -6,10 +6,13 @@
 
 use base64::engine::general_purpose::{STANDARD as B64, URL_SAFE_NO_PAD as B64URL};
 use base64::Engine as _;
+use hmac::{Hmac, Mac};
 use p256::ecdsa::{signature::Signer, Signature, SigningKey};
 use p256::elliptic_curve::sec1::ToEncodedPoint;
+use receipt_core::digest::hex;
 use receipt_core::{anchor, digest, jcs, keys, Receipt};
 use serde_json::{json, Value};
+use sha2::Sha256;
 use std::fs;
 use std::path::Path;
 
@@ -231,6 +234,29 @@ fn jwk(key: &SigningKey) -> Value {
     })
 }
 
+/// The digest of one of the sample inputs under `vectors/inputs/`, read from the file
+/// rather than written out here, so a value in a receipt cannot drift away from the file
+/// it claims to be the digest of.
+fn input_digest(name: &str) -> String {
+    let path = format!("vectors/inputs/{name}");
+    let bytes = fs::read(&path).unwrap_or_else(|e| panic!("{path}: {e}"));
+    digest::prefixed(&digest::sha256(&bytes))
+}
+
+/// The demo key for the sample email hash. Published, like the signing keys, because the
+/// samples are meant to be reproducible. A tenant's own key is never published, which is
+/// what stops a short address from being guessed back out of the hash.
+const EMAIL_KEY: &[u8] = b"provaneo-demo-email-key/ten_8f2c1a";
+const EMAIL_ADDRESS: &[u8] = b"dana.okonkwo@acme.example";
+
+/// Keyed, not a plain digest. An address is short enough to guess, so a plain digest of
+/// one can be reversed by trying candidates; an HMAC under a key the tenant holds cannot.
+fn email_hash() -> String {
+    let mut mac = Hmac::<Sha256>::new_from_slice(EMAIL_KEY).expect("any key length is valid");
+    mac.update(EMAIL_ADDRESS);
+    format!("sha256:{}", hex(&mac.finalize().into_bytes()))
+}
+
 /// The worked example, field for field as the specification and the public site carry it,
 /// with every placeholder replaced by a value that actually verifies.
 fn worked_example() -> Value {
@@ -245,7 +271,7 @@ fn worked_example() -> Value {
             "type": "human",
             "subject": "00u1a9ztv2QkLmN0h7",
             "idp": "https://acme.okta.com",
-            "email_hash": "sha256:4e77b1a6c9f0d3e21b8475a0c6f39d5e2a7c1b840f9e36d2a5c80b17e4d93f1c",
+            "email_hash": email_hash(),
             "delegation_id": "del_77a3f1",
             "delegated_at": "2026-11-04T09:12:44.000Z"
         },
@@ -253,7 +279,7 @@ fn worked_example() -> Value {
             "id": "spiffe://acme.example/ns/prod/agent/refund-bot",
             "name": "refund-bot",
             "version": "2.4.1",
-            "build_digest": "sha256:1b0e9c4d7a2f58e13b06c9a47d2e1f8053b6c4a9d70e2f1b8c35a6d49e07f244",
+            "build_digest": input_digest("build-manifest.txt"),
             "runtime": "python/3.12 langgraph/0.6.2"
         },
         "invocation": {
@@ -269,15 +295,15 @@ fn worked_example() -> Value {
             "protocol": "mcp/2026-07-28",
             "transport": "streamable-http",
             "tool": "payments.refunds.create",
-            "tool_digest": "sha256:7ab2c05e91d4f3608b7a25c1d09e4fb6382a7c15d0e9b64f3a81c27d50b94e19",
-            "params_hash": "sha256:c41d8cd98f00b204e9800998ecf8427e5f1b2a3c4d5e6f708192a3b4c5d688ff",
-            "params_schema_hash": "sha256:5f10a7c3b9e2d84f06153a7c9b2e4d80f6a3c17b52d9e08f4a1c63b7d5e02b77",
+            "tool_digest": input_digest("tool.json"),
+            "params_hash": input_digest("params.json"),
+            "params_schema_hash": input_digest("params-schema.json"),
             "selectors": { "amount_bucket": "100-500", "currency": "USD" },
             "resource": { "estate": "payments", "region": "us-east" }
         },
         "policy": {
             "bundle_id": "pb_2026_12_18_a",
-            "bundle_digest": "sha256:2d9a6f1b83c04e7d25a9b31f6c8e0d47a25b9c13f8e06d2a4b71c58d39e0c105",
+            "bundle_digest": input_digest("policy-bundle.cedar"),
             "decision": "deny",
             "matched": ["refund-limit-per-principal"],
             "engine": "cedar/4.11.0",
@@ -303,7 +329,7 @@ fn body(i: i64, agent: &str, tool: &str, decision: &str, status: &str, estate: &
             "type": "human",
             "subject": "00u1a9ztv2QkLmN0h7",
             "idp": "https://acme.okta.com",
-            "email_hash": "sha256:4e77b1a6c9f0d3e21b8475a0c6f39d5e2a7c1b840f9e36d2a5c80b17e4d93f1c",
+            "email_hash": email_hash(),
             "delegation_id": "del_77a3f1",
             "delegated_at": "2026-11-04T09:12:44.000Z"
         },
@@ -311,7 +337,7 @@ fn body(i: i64, agent: &str, tool: &str, decision: &str, status: &str, estate: &
             "id": format!("spiffe://acme.example/ns/prod/agent/{agent}"),
             "name": agent,
             "version": "2.4.1",
-            "build_digest": "sha256:1b0e9c4d7a2f58e13b06c9a47d2e1f8053b6c4a9d70e2f1b8c35a6d49e07f244",
+            "build_digest": input_digest("build-manifest.txt"),
             "runtime": "python/3.12 langgraph/0.6.2"
         },
         "invocation": {
@@ -324,15 +350,15 @@ fn body(i: i64, agent: &str, tool: &str, decision: &str, status: &str, estate: &
             "protocol": "mcp/2026-07-28",
             "transport": "streamable-http",
             "tool": tool,
-            "tool_digest": "sha256:7ab2c05e91d4f3608b7a25c1d09e4fb6382a7c15d0e9b64f3a81c27d50b94e19",
-            "params_hash": "sha256:c41d8cd98f00b204e9800998ecf8427e5f1b2a3c4d5e6f708192a3b4c5d688ff",
-            "params_schema_hash": "sha256:5f10a7c3b9e2d84f06153a7c9b2e4d80f6a3c17b52d9e08f4a1c63b7d5e02b77",
+            "tool_digest": input_digest("tool.json"),
+            "params_hash": input_digest("params.json"),
+            "params_schema_hash": input_digest("params-schema.json"),
             "selectors": { "currency": "USD" },
             "resource": { "estate": estate, "region": "us-east" }
         },
         "policy": {
             "bundle_id": "pb_2026_12_18_a",
-            "bundle_digest": "sha256:2d9a6f1b83c04e7d25a9b31f6c8e0d47a25b9c13f8e06d2a4b71c58d39e0c105",
+            "bundle_digest": input_digest("policy-bundle.cedar"),
             "decision": decision,
             "matched": [],
             "engine": "cedar/4.11.0",

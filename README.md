@@ -38,7 +38,7 @@ provaneo verify vectors/receipt/example-signed.json \
 
 ```
 receipt_id   01JQ8F3K2M4P6R8T0V2X4Z6B8D
-digest       sha256:294cc9a42b7bc835b197b12224cd458c53b5a2357349a84d8350f81a1fb898a4
+digest       sha256:b67e8578931eb656bdb6480539b9e5259d994fd72e00895a97fac7b811ac39bb
 canonical    ok              (jcs/rfc8785, 1,904 bytes)
 signature    valid           (ecdsa-p256-sha256, key ten_8f2c1a/2026-12,
                               epoch valid 2026-12-01 to 2027-03-01)
@@ -75,6 +75,7 @@ make one.
 | `SPEC.md` | The specification. Normative, and written to be implemented without reading the code. |
 | `schema/` | JSON Schema and a machine-readable field registry. |
 | `vectors/` | The conformance vectors, signed with a published test key. |
+| `vectors/inputs/` | The files the sample's digests are taken over, so every hash in the examples can be recomputed. |
 | `crates/receipt-core` | The format in Rust: canonical form, digest, chain, signature, inclusion. |
 | `crates/receipt-cli` | The `provaneo` command. |
 | `js/` | The same format in JavaScript, no dependencies, for browsers and Node. |

@@ -1,0 +1,1 @@
+{"description":"Refund a captured payment, in whole or in part.","input_schema_hash":"sha256:1252ea99b36994e8d03dcd2940d7158b60d7f75b6dbb50c35e6b892d6bdd230d","name":"payments.refunds.create","protocol":"mcp/2026-07-28","server":"payments-mcp","version":"3.2.0"}

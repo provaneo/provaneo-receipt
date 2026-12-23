@@ -13,7 +13,7 @@
     { "path": "/principal/type", "type": "enum", "values": ["human", "scheduled", "system"], "since": "receipt/v1", "required": false, "meaning": "What kind of principal stands behind the action. system means no human does." },
     { "path": "/principal/subject", "type": "string", "since": "receipt/v1", "required": false, "meaning": "Identity provider subject identifier for the human." },
     { "path": "/principal/idp", "type": "string", "since": "receipt/v1", "required": false, "meaning": "Issuer of that identity." },
-    { "path": "/principal/email_hash", "type": "digest", "since": "receipt/v1", "required": false, "meaning": "Salted per tenant. Joins records without carrying an address." },
+    { "path": "/principal/email_hash", "type": "digest", "since": "receipt/v1", "required": false, "meaning": "HMAC-SHA256 under a key the tenant holds, never a bare digest of the address. Joins records without carrying one." },
     { "path": "/principal/delegation_id", "type": "string", "since": "receipt/v1", "required": false, "meaning": "The grant under which the agent acts for this human." },
     { "path": "/principal/delegated_at", "type": "instant", "since": "receipt/v1", "required": false, "meaning": "When that grant was made. Distance from issued_at is often the question." },
     { "path": "/agent/id", "type": "string", "since": "receipt/v1", "required": false, "meaning": "SPIFFE identifier where available, otherwise a stable name." },

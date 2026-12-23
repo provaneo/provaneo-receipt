@@ -16,3 +16,5 @@ receipt-core = { path = "../receipt-core" }
 serde_json.workspace = true
 p256 = { workspace = true, features = ["ecdsa"] }
 base64.workspace = true
+hmac = "0.12"
+sha2 = "0.10"
