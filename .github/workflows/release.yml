@@ -51,6 +51,22 @@ jobs:
             --chain vectors/chain/segment.json \
             --checkpoint vectors/anchor/checkpoint.json
 
+      - name: Check that it still catches a bad one
+        shell: bash
+        run: |
+          bin="target/${{ matrix.target }}/release/provaneo"
+          [ -f "$bin" ] || bin="$bin.exe"
+          set +e
+          "$bin" verify vectors/receipt/example-edited.json \
+            --trust-root vectors/trust-root.json \
+            --chain vectors/chain/segment.json > out.txt 2>&1
+          status=$?
+          set -e
+          cat out.txt
+          [ "$status" -eq 1 ] || { echo "an edited receipt must exit 1"; exit 1; }
+          grep -q "differs" out.txt || { echo "the chain check must report differs"; exit 1; }
+          grep -q "invalid" out.txt || { echo "the signature check must report invalid"; exit 1; }
+
       - name: Package
         shell: bash
         run: |

@@ -45,6 +45,14 @@ test("an edited receipt breaks the chain", async () => {
   assert.equal((await verifyChain(read("chain/segment-gap.json"))).verdict, "broken");
 });
 
+test("an edited copy does not pass as present in the segment", async () => {
+  // The identifier survives an edit, so matching by identifier would call this present.
+  const edited = read("receipt/example-edited.json");
+  const chain = await verifyChain(read("chain/segment.json"), edited);
+  assert.equal(chain.verdict, "differs");
+  assert.equal((await verifySignature(edited, tenantKey)).verdict, "invalid");
+});
+
 test("the chain starts at the genesis digest", async () => {
   const segment = read("chain/segment.json");
   assert.equal(segment[0].prev_hash, GENESIS);

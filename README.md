@@ -1,11 +1,38 @@
 # receipt/v1
 
-A signed, hash-chained record of one action taken by one software agent, and a reader
-that checks it offline.
+Companies are handing software agents real access to real systems: refunds, tickets,
+cloud permissions, code. The logs exist afterwards, but tying an action back to the
+person the agent was acting for, and to what it was allowed to do at that moment, takes
+work that has to be done in advance. This format is that work, done once.
+
+A receipt is the record of one action taken by one software agent: the human who
+delegated the authority, the agent that acted, the tool it called, what the customer's
+own policy decided, and what happened. It is signed, it is linked to the records either
+side of it, and anybody can check it without asking anyone for permission.
+
+`receipt/v1` is an open format from [Provaneo](https://provaneo.com), and this repository
+is the format itself: the specification, a set of sample records anyone can test an
+implementation against, and a reader that checks a receipt on your own machine with no
+network call at any point. Apache-2.0, and the specification is written so that an
+implementation never has to read our code.
+
+- [What a receipt holds, field by field](https://provaneo.com/receipt/)
+- [How checking one works, in your browser](https://provaneo.com/verify/)
+- [Why any of this exists](https://provaneo.com)
+
+## Try it in two minutes
+
+Download the reader from the [releases page](https://github.com/provaneo/provaneo-receipt/releases),
+unpack it, and check the receipt that comes with it:
 
 ```
-$ provaneo verify receipt.json --trust-root trust-root.json --chain segment.json \
-      --checkpoint checkpoint.json
+provaneo verify vectors/receipt/example-signed.json \
+    --trust-root vectors/trust-root.json \
+    --chain vectors/chain/segment.json \
+    --checkpoint vectors/anchor/checkpoint.json
+```
+
+```
 receipt_id   01JQ8F3K2M4P6R8T0V2X4Z6B8D
 digest       sha256:294cc9a42b7bc835b197b12224cd458c53b5a2357349a84d8350f81a1fb898a4
 canonical    ok              (jcs/rfc8785, 1,904 bytes)
@@ -22,9 +49,20 @@ This output states what was checked. It is not a statement that the
 recorded action was correct, permitted or compliant.
 ```
 
+Four checks, each reported on its own line. The record is unchanged since it was issued,
+it was signed by a key that was valid at the time, the records around it line up, and it
+was in the ledger by the time the checkpoint says it was.
+
 That closing statement is part of the output rather than a disclaimer about it. A valid
 signature says the record is the one the recorder issued and that nothing in it has
 changed. It says nothing about whether the action was a good idea.
+
+To break it, change one character in the file and run it again. The signature turns
+invalid, the record stops matching the one of that name in the chain, and the inclusion
+proof no longer reaches the root it names. Three checks notice independently, and the
+one that still passes is the first line, because the edited file is still a well formed
+receipt. `vectors/receipt/example-edited.json` is that file, if you would rather not
+make one.
 
 ## What is here
 
@@ -46,17 +84,18 @@ vectors, it is a format.
 Built binaries for Linux and Windows are on the
 [releases page](https://github.com/provaneo/provaneo-receipt/releases). Each archive
 carries the binary, the specification, the licence and the conformance vectors, so the
-first thing you can do after unpacking is check a receipt. The binaries are not
-code-signed, so Windows will say the publisher is unknown and ask you to confirm.
-`SHA256SUMS` in the release carries the digest of every archive, and the workflow that
-built them is in `.github/workflows/release.yml`.
+first thing you can do after unpacking is check a receipt. macOS builds follow in a later
+version; until then, and on any other platform, `cargo build --release -p receipt-cli`
+produces the same reader from the same source, and the JavaScript implementation under
+`js/` needs nothing but Node.
 
-macOS builds follow in a later version. Until then, and on any other platform Rust
-targets, `cargo build --release -p receipt-cli` produces the same reader from the same
-source and puts it in `target/release`. The JavaScript implementation under `js/` needs
-nothing but Node.
+The binaries are not code-signed, so Windows will say the publisher is unknown and ask
+you to confirm. `SHA256SUMS` in the release carries the digest of every archive, and the
+workflow that built them is in `.github/workflows/release.yml`: it builds from the tag,
+proves the binary both passes a good receipt and catches an edited one before packaging
+it, and does nothing else.
 
-## Checking a receipt yourself
+## From source, and the ways it fails
 
 ```
 cargo run --bin provaneo -- verify vectors/receipt/example-signed.json \
@@ -66,7 +105,7 @@ cargo run --bin provaneo -- verify vectors/receipt/example-signed.json \
 ```
 
 The vectors carry a test key on purpose, so nobody has to be given anything to verify
-them. The same files, failing in the three ways they can fail:
+them. The same files, failing in the three ways a set of receipts can fail:
 
 ```
 provaneo verify vectors/receipt/example-bad-signature.json --trust-root vectors/trust-root.json

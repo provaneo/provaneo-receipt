@@ -1,0 +1,106 @@
+{
+  "action": {
+    "params_hash": "sha256:c41d8cd98f00b204e9800998ecf8427e5f1b2a3c4d5e6f708192a3b4c5d688ff",
+    "params_schema_hash": "sha256:5f10a7c3b9e2d84f06153a7c9b2e4d80f6a3c17b52d9e08f4a1c63b7d5e02b77",
+    "protocol": "mcp/2026-07-28",
+    "resource": {
+      "estate": "payments",
+      "region": "us-east"
+    },
+    "selectors": {
+      "amount_bucket": "100-500",
+      "currency": "USD"
+    },
+    "tool": "payments.refunds.create",
+    "tool_digest": "sha256:7ab2c05e91d4f3608b7a25c1d09e4fb6382a7c15d0e9b64f3a81c27d50b94e19",
+    "transport": "streamable-http"
+  },
+  "agent": {
+    "build_digest": "sha256:1b0e9c4d7a2f58e13b06c9a47d2e1f8053b6c4a9d70e2f1b8c35a6d49e07f244",
+    "id": "spiffe://acme.example/ns/prod/agent/refund-bot",
+    "name": "refund-bot",
+    "runtime": "python/3.12 langgraph/0.6.2",
+    "version": "2.4.1"
+  },
+  "anchor": {
+    "checkpoint_id": "ckpt_00091422",
+    "entry_type": "dsse",
+    "inclusion_proof": {
+      "leaf_index": 2,
+      "path": [
+        {
+          "hash": "sha256:5963ab8ccf84116f550ca21d319a2fb0fefc65c4986a8f57615c93574bcb4e1b",
+          "side": "right"
+        },
+        {
+          "hash": "sha256:33b7d4b85bc55d8c53885f22f002aba56810744313e28ec6cb509ea3ad960321",
+          "side": "left"
+        },
+        {
+          "hash": "sha256:503c3e6a99e77d592c7cc55bd69dffcbe11670c748ce0234c81cd27832271565",
+          "side": "right"
+        }
+      ],
+      "root": "sha256:277ad0a228027312c72d9bd14ccc97663795e2f4613607743c01040334a8c360",
+      "tree_size": 5
+    },
+    "index": 8841203,
+    "log": "provaneo-test-log",
+    "logged_at": "2026-12-20T16:42:51.004Z"
+  },
+  "estate": "payments",
+  "invocation": {
+    "chain": [
+      {
+        "actor": "spiffe://acme.example/ns/prod/agent/support-triage",
+        "hop": 0,
+        "receipt_id": "01JQ8F3J9X1A2B3C4D5E6F7G8H"
+      },
+      {
+        "actor": "spiffe://acme.example/ns/prod/agent/refund-bot",
+        "hop": 1
+      }
+    ],
+    "session_id": "sess_6d1b9e",
+    "trace_id": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+    "trigger": "ticket:zendesk/884213"
+  },
+  "issued_at": "2026-12-20T16:42:09.118Z",
+  "outcome": {
+    "code": "201",
+    "error_class": null,
+    "latency_ms": 813,
+    "status": "succeeded"
+  },
+  "policy": {
+    "bundle_digest": "sha256:2d9a6f1b83c04e7d25a9b31f6c8e0d47a25b9c13f8e06d2a4b71c58d39e0c105",
+    "bundle_id": "pb_2026_12_18_a",
+    "decision": "deny",
+    "engine": "cedar/4.11.0",
+    "evaluated_in_us": 412,
+    "fail_mode": "open",
+    "matched": [
+      "refund-limit-per-principal"
+    ],
+    "mode": "observed"
+  },
+  "prev_hash": "sha256:7d4bdd20d7ee58b00533c2d4881d8151f2f6c5dd9278f2ac9a2a391907a4ee53",
+  "principal": {
+    "delegated_at": "2026-11-04T09:12:44.000Z",
+    "delegation_id": "del_77a3f1",
+    "email_hash": "sha256:4e77b1a6c9f0d3e21b8475a0c6f39d5e2a7c1b840f9e36d2a5c80b17e4d93f1c",
+    "idp": "https://acme.okta.com",
+    "subject": "00u1a9ztv2QkLmN0h7",
+    "type": "human"
+  },
+  "receipt_id": "01JQ8F3K2M4P6R8T0V2X4Z6B8D",
+  "schema": "receipt/v1",
+  "sequence": 418822,
+  "signature": {
+    "alg": "ecdsa-p256-sha256",
+    "canonicalization": "jcs/rfc8785",
+    "key_id": "ten_8f2c1a/2026-12",
+    "value": "erFwP7PBVoOtTbRKV90vaTEmXgcletxTU60KFqY4m4LSfR8LQj4APsRJggOTJ71b9a7lvrCvjCCoCA4fx4hcww=="
+  },
+  "tenant_id": "ten_8f2c1a"
+}

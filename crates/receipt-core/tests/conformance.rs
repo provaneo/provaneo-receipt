@@ -116,6 +116,25 @@ fn an_edited_receipt_breaks_the_chain() {
 }
 
 #[test]
+fn an_edited_copy_does_not_pass_as_present_in_the_segment() {
+    // The identifier survives an edit, so a reader that matches by identifier would call
+    // this receipt present. Only the digest settles it.
+    let r = Receipt::from_json(&vectors("receipt/example-edited.json")).expect("receipt");
+    let trust = trust_root();
+    let seg = segment();
+    let report = verify::verify(&verify::Inputs {
+        receipt: &r,
+        trust_root: Some(&trust),
+        segment: Some(&seg),
+        checkpoint: None,
+    });
+    assert!(!report.passed());
+    assert_eq!(report.checks[1].verdict, "invalid");
+    assert_eq!(report.checks[2].verdict, "differs");
+    assert_eq!(report.checks[3].verdict, "not proved");
+}
+
+#[test]
 fn a_missing_receipt_shows_as_a_gap() {
     let items: Vec<Value> =
         serde_json::from_str(&vectors("chain/segment-gap.json")).expect("segment");

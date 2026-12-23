@@ -214,17 +214,28 @@ fn chain(r: &Receipt, segment: Option<&[Receipt]>) -> Check {
     }
     let first = segment.first().and_then(Receipt::sequence).unwrap_or(-1);
     let last = segment.last().and_then(Receipt::sequence).unwrap_or(-1);
-    let here = segment.iter().any(|x| x.id() == r.id());
+    // Matching by identifier alone would let an edited copy pass as present, since the
+    // identifier is inside the record and an editor keeps it. The digest is what decides.
+    let digest_here = segment.iter().any(|x| x.digest() == r.digest());
+    let id_here = segment.iter().any(|x| x.id() == r.id());
     let mut check = Check::new("chain", State::Ok, "contiguous").note(format!(
         "{} receipts, sequence {} to {}",
         segment.len(),
         group(first),
         group(last)
     ));
-    if !here {
+    if !digest_here {
         check.state = State::Failed;
-        check.verdict = "not in segment".into();
-        check = check.note("the receipt being verified is not part of this segment");
+        if id_here {
+            check.verdict = "differs".into();
+            check = check.note(
+                "the segment holds a receipt with this identifier, and it is not this one: \
+                 the copy being verified was changed after it was issued",
+            );
+        } else {
+            check.verdict = "not in segment".into();
+            check = check.note("the receipt being verified is not part of this segment");
+        }
     }
     if segment.first().and_then(Receipt::prev_hash) == Some(digest::GENESIS) {
         check = check.note("the segment starts at the genesis digest");

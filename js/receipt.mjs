@@ -92,8 +92,12 @@ export async function verifySignature(receipt, jwk) {
     : { state: "failed", verdict: "invalid", note: "does not check out against this key" };
 }
 
-/** Walks a segment in sequence order and reports the first break. */
-export async function verifyChain(segment) {
+/**
+ * Walks a segment in sequence order and reports the first break. Passing the receipt as
+ * well also searches the segment for it by digest, so that an edited copy, which keeps its
+ * identifier, is reported as differing rather than as present.
+ */
+export async function verifyChain(segment, receipt) {
   if (!segment || segment.length < 2) {
     return { state: "not_checked", verdict: "not checked" };
   }
@@ -108,6 +112,16 @@ export async function verifyChain(segment) {
     }
     if (b.prev_hash !== (await digest(a))) {
       return { state: "failed", verdict: "broken", note: `prev_hash at ${b.sequence}` };
+    }
+  }
+  if (receipt) {
+    const want = await digest(receipt);
+    const digests = await Promise.all(segment.map(digest));
+    if (!digests.includes(want)) {
+      const named = segment.some((r) => r.receipt_id === receipt.receipt_id);
+      return named
+        ? { state: "failed", verdict: "differs", note: "changed after it was issued" }
+        : { state: "failed", verdict: "not in segment", note: "" };
     }
   }
   return {
