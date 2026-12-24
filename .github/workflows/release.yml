@@ -353,6 +353,15 @@ jobs:
           inputs: dist/SHA256SUMS
           staging: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
+      - name: The notes must not be wrapped
+        # GitHub keeps the line breaks of a release body, though it ignores them in a
+        # README, so prose wrapped at eighty characters renders as a narrow column with
+        # half the page empty. All eleven releases looked like that until 24 December
+        # 2026. Nothing in the source shows it, and an editor that wraps at eighty
+        # characters would put it back silently, so the release refuses it instead.
+        # Watched refusing the pre-fix notes before it was relied on.
+        run: python3 .github/unwrapped-notes.py .github/release-notes.md
+
       - name: Release
         # A manual run sits on a branch, and a release named after a branch is not a
         # release. Everything above it runs on a branch; only this does not.

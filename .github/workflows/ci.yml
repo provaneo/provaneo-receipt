@@ -18,6 +18,11 @@ jobs:
       # The licence reader's own test first, every time. A reader that quietly started
       # saying yes to everything would make the review below pass for the wrong reason,
       # and the tree as it stands would never show it.
+      # Caught on a pull request as well as at the release, because finding it while
+      # the release is being cut means stopping a release over a line break.
+      - name: The release notes must not be wrapped
+        run: python3 .github/unwrapped-notes.py .github/release-notes.md
+
       - name: The licence reader answers its own cases
         run: python3 .github/dependency-review.py --selftest
 
