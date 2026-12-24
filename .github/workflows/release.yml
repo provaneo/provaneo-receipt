@@ -235,3 +235,25 @@ jobs:
           gh release create "${{ github.ref_name }}" dist/* \
             --title "${{ github.ref_name }}" \
             --notes-file .github/release-notes.md
+
+  # The published download, run on the eight Linux systems people actually use. It
+  # hangs off publish rather than off a `release: published` event, because that event
+  # never fires: the release above is created with this workflow's own github.token,
+  # and GitHub starts no workflow from that token's events. So the release workflow
+  # calls the check itself, inside the same run, with no new credential.
+  #
+  # It runs after the release exists and never before, so a runner outage on one
+  # distribution tells us the truth about what is live instead of holding the release
+  # back. It reads the download and reports: `contents: read` is all it is given, so it
+  # cannot rewrite or delete the release it is testing.
+  #
+  # On a tag it tests that tag. On a manual run from a branch, where nothing was
+  # published, it tests the latest release instead, which is how the wiring gets
+  # exercised without making a release.
+  other-systems:
+    needs: publish
+    uses: ./.github/workflows/other-systems.yml
+    permissions:
+      contents: read
+    with:
+      tag: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
