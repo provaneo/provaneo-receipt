@@ -68,13 +68,23 @@ jobs:
           bin="target/${{ matrix.target }}/release/provaneo"
           [ -f "$bin" ] || bin="$bin.exe"
           sha256sum "$bin"
-          mkdir -p "$GITHUB_WORKSPACE/out"
-          cp "$bin" "$GITHUB_WORKSPACE/out/${{ matrix.name }}"
+          # On Windows GITHUB_WORKSPACE is a drive path, and bash does not read
+          # backslashes as separators: using it directly made a directory with a colon
+          # and backslashes in its name, inside the build directory, and uploaded
+          # nothing. cygpath turns it back into a path bash understands.
+          ws="$GITHUB_WORKSPACE"
+          command -v cygpath >/dev/null && ws=$(cygpath -u "$GITHUB_WORKSPACE")
+          mkdir -p "$ws/out"
+          cp "$bin" "$ws/out/${{ matrix.name }}"
 
       - uses: actions/upload-artifact@v4
         with:
           name: reproducible-${{ matrix.name }}
           path: out/
+          # Without this the Windows legs uploaded nothing, twice over, and the
+          # comparison only failed because sha256sum could not find the files. A
+          # comparison with nothing to compare must not look like a passing one.
+          if-no-files-found: error
 
   compare:
     needs: build
