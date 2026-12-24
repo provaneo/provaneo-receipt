@@ -96,6 +96,12 @@ jobs:
           CC_x86_64_unknown_linux_musl: musl-gcc
           CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER: musl-gcc
         run: |
+          # THESE TWO FLAGS ARE LOAD-BEARING, and not only for privacy. They were added
+          # so that no builder's home directory ships inside a binary, and they are also
+          # the whole reason the same source builds the same bytes at a different path:
+          # the path never reaches the output. docs/reproducing-a-release.md rests on
+          # them. Remove them and the release still builds, still passes every test, and
+          # quietly stops being reproducible.
           RUSTFLAGS="--remap-path-prefix=$HOME/.cargo=/cargo --remap-path-prefix=$PWD=/src" \
             cargo build --release --locked -p receipt-cli --target ${{ matrix.target }}
 
@@ -151,8 +157,14 @@ jobs:
           grep -q "invalid" out.txt || { echo "the signature check must report invalid"; exit 1; }
 
       - name: Package
+        # The archive is built to be comparable, not merely to unpack. Entries in a
+        # fixed order, every timestamp taken from the commit rather than from the clock,
+        # owners dropped, and gzip told not to record its own name and time. Without
+        # this, two archives of identical files differ because tar ran twice, and
+        # comparing them would prove nothing about the build.
         shell: bash
         run: |
+          set -euo pipefail
           dir="provaneo-${{ github.ref_name }}-${{ matrix.name }}"
           mkdir "$dir"
           if [ -f "target/${{ matrix.target }}/release/provaneo.exe" ]; then
@@ -162,11 +174,22 @@ jobs:
           fi
           cp README.md SPEC.md LICENSE NOTICE "$dir/"
           cp -r vectors "$dir/vectors"
+
+          # The commit's own date: a fixed point that an outsider rebuilding this tag can
+          # work out for themselves, unlike the moment the job happened to run.
+          stamp=$(git show -s --format=%cI "$GITHUB_SHA")
+          echo "archive timestamp: $stamp"
+          TZ=UTC find "$dir" -exec touch -h -d "$stamp" {} +
+
           if [ "${{ runner.os }}" = "Windows" ]; then
-            7z a -tzip "$dir.zip" "$dir" > /dev/null
+            # 7z writes entries in the order it is given them, so they are given sorted.
+            find "$dir" -type f | sort > files.txt
+            7z a -tzip -mtc=off "$dir.zip" @files.txt > /dev/null
           else
-            tar -czf "$dir.tar.gz" "$dir"
+            tar --sort=name --format=gnu --numeric-owner --owner=0 --group=0 \
+              --mtime="$stamp" -cf - "$dir" | gzip -9 -n > "$dir.tar.gz"
           fi
+          sha256sum "$dir".* || true
 
       - uses: actions/upload-artifact@v4
         with:
@@ -318,6 +341,15 @@ jobs:
   # On a tag it tests that tag. On a manual run from a branch, where nothing was
   # published, it tests the latest release instead, which is how the wiring gets
   # exercised without making a release.
+  # Every release is compared as it is made, rather than when somebody thinks to ask.
+  # It builds the same source twice more, on two runners at two different paths, and
+  # fails if the Linux binaries differ.
+  reproducible:
+    needs: build
+    uses: ./.github/workflows/reproducible.yml
+    permissions:
+      contents: read
+
   other-systems:
     needs: publish
     uses: ./.github/workflows/other-systems.yml

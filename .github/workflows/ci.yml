@@ -15,6 +15,32 @@ jobs:
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test
 
+      # The licence reader's own test first, every time. A reader that quietly started
+      # saying yes to everything would make the review below pass for the wrong reason,
+      # and the tree as it stands would never show it.
+      - name: The licence reader answers its own cases
+        run: python3 .github/dependency-review.py --selftest
+
+      # Reporting only on this run: the list was decided from ten terms and this prints
+      # what the tree actually carries, so that keeping or dropping the last three is a
+      # finding rather than a guess. It judges nothing and cannot fail.
+      - name: What licences are in the tree
+        run: |
+          cargo metadata --format-version 1 --locked > /tmp/meta.json
+          python3 - <<'PY'
+          import collections, json
+          graph = json.load(open("/tmp/meta.json"))
+          members = set(graph["workspace_members"])
+          seen = collections.Counter()
+          for package in graph["packages"]:
+              if package["id"] in members:
+                  continue
+              seen[package.get("license") or "NONE STATED"] += 1
+          for expression, count in sorted(seen.items(), key=lambda kv: (-kv[1], kv[0])):
+              print(f"{count:4}  {expression}")
+          print(f"{sum(seen.values())} dependencies, {len(seen)} distinct expressions")
+          PY
+
       # Two promises the library tests cannot make, because they are about what the
       # COMMAND does: the exit status and the words a reader sees. Both were faults
       # where the checker told somebody a record was fine without having established
@@ -114,7 +140,9 @@ jobs:
 
       # libFuzzer needs a nightly compiler and its sanitiser runtime. Nothing that is
       # released is built this way: the fuzz crate is its own workspace, so the
-      # ordinary build never touches it.
+      # ordinary build never touches it. Every cargo call here says +nightly out loud,
+      # because rust-toolchain.toml pins this repository to a release toolchain and
+      # would otherwise win.
       - uses: dtolnay/rust-toolchain@nightly
       - uses: taiki-e/install-action@v2
         with:
@@ -137,13 +165,13 @@ jobs:
       # have nothing to do with the archive we ship, so they are built against glibc.
       - name: The canonical form
         run: |
-          cargo fuzz run --target x86_64-unknown-linux-gnu canonical_form \
+          cargo +nightly fuzz run --target x86_64-unknown-linux-gnu canonical_form \
             "$RUNNER_TEMP/seeds" fuzz/regressions/canonical_form \
             -- -max_total_time=60 -timeout=10
 
       - name: Reading a receipt
         run: |
-          cargo fuzz run --target x86_64-unknown-linux-gnu receipt_parsing \
+          cargo +nightly fuzz run --target x86_64-unknown-linux-gnu receipt_parsing \
             "$RUNNER_TEMP/seeds" fuzz/regressions/receipt_parsing \
             -- -max_total_time=60 -timeout=10
 

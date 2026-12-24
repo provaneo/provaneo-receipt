@@ -1,20 +1,22 @@
-# Does the same source produce the same binary twice? Nobody here has ever checked, so
-# this run asks the question rather than answering it. Two separate runners, two
-# different working paths, because the same path twice would hide a build that writes
-# where it was built into what it produces: the recorder found exactly that fault, where
-# a dependency's build script put its own output directory into generated code, and the
-# binary reproduced at the same path and not at a different one.
+# The same source, built twice, on two runners, at two different working paths, and the
+# binaries compared. Two builds in the same path would hide the fault this exists to
+# catch: a build that writes where it was built into what it produces. The recorder hit
+# exactly that, where a dependency's build script put its own output directory into
+# generated code, and the binary reproduced at the same path and not at a different one.
 #
-# Nothing here fails on a difference. It prints what it finds, so that the fix is chosen
-# from evidence rather than guessed at.
+# What makes this pass is .github/workflows/release.yml's --remap-path-prefix flags, and
+# that is worth knowing before anybody tidies them away. docs/reproducing-a-release.md
+# says the same to a reader, and tells an outsider how to repeat it.
+#
+# The Linux comparison FAILS on a difference. The Windows one reports and does not,
+# because it has not been watched passing yet and a claim nobody has tested is not a
+# claim; it becomes binding when it has.
 name: reproducible
 
 on:
-  # workflow_dispatch cannot reach a workflow that is not yet on the default branch, so
-  # the investigation triggers on pushes to its own branch. This goes when the shape is
-  # settled.
   push:
-    branches: [reproducible-and-licence-audit-1224]
+    branches: [main]
+  workflow_call:
   workflow_dispatch:
 
 permissions:
@@ -22,48 +24,53 @@ permissions:
 
 jobs:
   build:
-    name: ${{ matrix.name }}
-    runs-on: ubuntu-24.04
+    name: ${{ matrix.target }} at ${{ matrix.where }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         include:
-          - name: first
-            path: /home/runner/short
-          - name: second
-            path: /tmp/a/considerably/longer/second/working/path
+          - { name: linux-first,    where: short, os: ubuntu-24.04, target: x86_64-unknown-linux-musl, path: /home/runner/short }
+          - { name: linux-second,   where: long,  os: ubuntu-24.04, target: x86_64-unknown-linux-musl, path: /tmp/a/considerably/longer/second/working/path }
+          - { name: windows-first,  where: short, os: windows-2025, target: x86_64-pc-windows-msvc,    path: /c/short }
+          - { name: windows-second, where: long,  os: windows-2025, target: x86_64-pc-windows-msvc,    path: /c/a/considerably/longer/second/path }
     steps:
       - uses: actions/checkout@v5
 
-      - uses: dtolnay/rust-toolchain@stable
-      - run: rustup target add x86_64-unknown-linux-musl
-      - run: sudo apt-get update && sudo apt-get install -y musl-tools
+      # No toolchain action: rust-toolchain.toml pins the version and the targets, and
+      # rustup honours it. The pin is the claim's foundation, so the build must not be
+      # handed a different toolchain by a workflow step.
+      - name: The toolchain this claim is made against
+        shell: bash
+        run: rustc --version && cargo --version
+
+      - name: Install musl
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
 
       - name: Build at ${{ matrix.path }}
+        shell: bash
         env:
           CC_x86_64_unknown_linux_musl: musl-gcc
           CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER: musl-gcc
         run: |
+          set -euo pipefail
           mkdir -p "${{ matrix.path }}"
           cp -a . "${{ matrix.path }}/"
           cd "${{ matrix.path }}"
-          echo "runner: $(hostname)"
-          echo "path:   $PWD"
-          rustc --version
-          cargo --version
-          # The same flags the release uses, so this measures the release build rather
-          # than a build of its own.
+          echo "path: $PWD"
           RUSTFLAGS="--remap-path-prefix=$HOME/.cargo=/cargo --remap-path-prefix=$PWD=/src" \
-            cargo build --release --locked -p receipt-cli --target x86_64-unknown-linux-musl
-          bin="target/x86_64-unknown-linux-musl/release/provaneo"
+            cargo build --release --locked -p receipt-cli --target ${{ matrix.target }}
+          bin="target/${{ matrix.target }}/release/provaneo"
+          [ -f "$bin" ] || bin="$bin.exe"
           sha256sum "$bin"
           mkdir -p "$GITHUB_WORKSPACE/out"
-          cp "$bin" "$GITHUB_WORKSPACE/out/provaneo-${{ matrix.name }}"
-          rustc --version > "$GITHUB_WORKSPACE/out/toolchain-${{ matrix.name }}.txt"
+          cp "$bin" "$GITHUB_WORKSPACE/out/${{ matrix.name }}"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: build-${{ matrix.name }}
+          name: reproducible-${{ matrix.name }}
           path: out/
 
   compare:
@@ -75,29 +82,31 @@ jobs:
           path: in
           merge-multiple: true
 
-      - name: What differs, if anything
+      - name: Linux, built twice, must be the same bytes
+        shell: bash
         run: |
           cd in
-          ls -l
-          echo "--- toolchains ---"
-          cat toolchain-first.txt toolchain-second.txt
-          echo "--- digests ---"
-          sha256sum provaneo-first provaneo-second
-          echo "--- sizes ---"
-          stat -c '%n %s bytes' provaneo-first provaneo-second
-          if cmp -s provaneo-first provaneo-second; then
-            echo "IDENTICAL: the two builds produced the same bytes."
+          sha256sum linux-first linux-second
+          if cmp -s linux-first linux-second; then
+            echo "IDENTICAL: the same source built the same Linux binary at two paths."
             exit 0
           fi
-          echo "DIFFERENT. First differing bytes:"
-          cmp -l provaneo-first provaneo-second | head -20 || true
-          echo "--- how many bytes differ ---"
-          cmp -l provaneo-first provaneo-second | wc -l || true
-          echo "--- do the paths appear in either binary? ---"
-          for p in /home/runner/short /tmp/a/considerably; do
-            for f in provaneo-first provaneo-second; do
-              echo "$f contains $p: $(grep -c -a -- "$p" "$f" || true)"
-            done
-          done
-          # This run reports; it does not judge. Exit 0 on purpose.
+          echo "DIFFERENT, and that breaks the claim in docs/reproducing-a-release.md."
+          cmp -l linux-first linux-second | head -20 || true
+          echo "bytes differing: $(cmp -l linux-first linux-second | wc -l)"
+          exit 1
+
+      - name: Windows, built twice, reported and not yet judged
+        shell: bash
+        run: |
+          cd in
+          sha256sum windows-first windows-second
+          if cmp -s windows-first windows-second; then
+            echo "IDENTICAL. Once this has been seen to hold, make this step fail on a"
+            echo "difference as the Linux one does."
+          else
+            echo "DIFFERENT. Nothing is claimed for Windows reproducibility, and"
+            echo "docs/reproducing-a-release.md says so."
+            cmp -l windows-first windows-second | head -10 || true
+          fi
           exit 0
