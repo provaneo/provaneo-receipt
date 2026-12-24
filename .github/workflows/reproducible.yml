@@ -16,10 +16,18 @@
 # claim; it becomes binding when it has.
 name: reproducible
 
+# BY HAND ONLY, AND LEAVE IT THAT WAY UNTIL THE CLAIM IS EARNED BACK.
+#
+# This job supports a claim that is currently deferred: no published download rebuilds
+# to the same bytes, which docs/reproducing-a-release.md says in as many words. What the
+# job can still do is watch two rebuilds agree with each other, and that proves nothing
+# about the file anybody downloads — it was green for v0.1.13 while the published binary
+# never matched a rebuild.
+#
+# So if it runs automatically it can only ever go red for work nobody is doing, and the
+# mail goes to a person who cannot act on it. Giving it a push or tag trigger again, or
+# calling it from the release workflow, needs the rebuild work to be live again first.
 on:
-  push:
-    branches: [main]
-  workflow_call:
   workflow_dispatch:
 
 permissions:
