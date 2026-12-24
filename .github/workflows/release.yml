@@ -179,6 +179,12 @@ jobs:
   publish:
     needs: build
     runs-on: ubuntu-latest
+    # id-token lives on this job alone, and only because signing needs it: it mints an
+    # OIDC token that says, to anyone who will listen, that this workflow in this
+    # repository at this commit is running. No other job is given it.
+    permissions:
+      contents: write
+      id-token: write
     steps:
       - uses: actions/checkout@v5
 
@@ -221,9 +227,51 @@ jobs:
           [ -z "$missing" ] || {
             echo "refusing to publish without:$missing"; exit 1; }
 
+      - name: Bill of materials
+        # What is inside the binary, named and versioned, so somebody who hears about a
+        # flaw in a crate can answer "is it in here" from the release page rather than
+        # by reading our lock file. Taken from the source tree at this tag, which is
+        # what the archives were built from. It is generated before the checksums on
+        # purpose: it is named provaneo-*, so SHA256SUMS covers it and the signature
+        # over SHA256SUMS reaches it too.
+        uses: anchore/sbom-action@v0
+        with:
+          path: .
+          source-name: provaneo
+          source-version: ${{ github.ref_name }}
+          format: spdx-json
+          output-file: dist/provaneo-${{ github.ref_name }}-sbom.spdx.json
+          upload-artifact: false
+          upload-release-assets: false
+
       - name: Checksums
         working-directory: dist
-        run: sha256sum provaneo-* > SHA256SUMS
+        # Printed as well as written, so the log of the run that published a release
+        # says which files it covered.
+        run: sha256sum provaneo-* | tee SHA256SUMS
+
+      - name: Sign the checksums
+        # SHA256SUMS proves a download is intact. It does not say who published it, and
+        # that is the distinction this product exists to make, so the checksums are
+        # signed. Keyless, through this workflow's own identity: there is no key for
+        # anyone here to keep or lose, and the claim is the only one worth making, that
+        # this repository's release workflow produced these bytes at this commit. The
+        # bundle lands beside SHA256SUMS in dist/ and is uploaded with everything else.
+        #
+        # Pinned to an exact version. GitHub resolves every action in a job when the job
+        # starts, skipped steps included, so a version that does not exist fails the job
+        # before a step runs.
+        #
+        # A run on a branch signs against Sigstore's staging instance instead of the
+        # real one. Signing writes the repository, the workflow and the commit to a
+        # public transparency log that cannot be erased, and a trial is not a release:
+        # staging proves the whole path, log entry included, without putting a trial run
+        # into the permanent record. The same condition that decides whether a release
+        # is made decides this.
+        uses: sigstore/gh-action-sigstore-python@v3.4.0
+        with:
+          inputs: dist/SHA256SUMS
+          staging: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
       - name: Release
         # A manual run sits on a branch, and a release named after a branch is not a

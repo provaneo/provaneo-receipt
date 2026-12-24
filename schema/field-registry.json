@@ -45,7 +45,7 @@
     { "path": "/outcome/code", "type": "string", "since": "receipt/v1", "required": false, "meaning": "Protocol-level result code." },
     { "path": "/outcome/latency_ms", "type": "integer", "since": "receipt/v1", "required": false, "meaning": "How long the action took." },
     { "path": "/outcome/error_class", "type": "string", "since": "receipt/v1", "required": false, "meaning": "Class of error where there was one, null where there was not." },
-    { "path": "/estate", "type": "string", "since": "receipt/v1", "required": false, "meaning": "The system the action landed in. Join key for revocation." },
+    { "path": "/estate", "type": "string", "since": "receipt/v1", "required": false, "meaning": "The system the action landed in. The join key when actions are grouped by the system they landed in." },
     { "path": "/signature", "type": "object", "since": "receipt/v1", "required": false, "detached": true, "meaning": "alg, key_id, value, canonicalization. Outside the canonical form." },
     { "path": "/anchor", "type": "object", "since": "receipt/v1", "required": false, "detached": true, "meaning": "checkpoint_id, log, entry_type, index, inclusion_proof, logged_at. Written after the batch is anchored." }
   ]

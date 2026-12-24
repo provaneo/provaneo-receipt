@@ -54,7 +54,7 @@ missing one.
 | `action` | object | `protocol` with its revision, `transport`, `tool`, `tool_digest`, `params_hash`, `params_schema_hash`, `selectors`, `resource`. |
 | `policy` | object | `bundle_id`, `bundle_digest`, `decision`, `matched`, `engine`, `evaluated_in_us`, `mode`, `fail_mode`. `mode` is `enforced` or `observed`, and it decides whether `decision` was applied. In `observed` mode a `deny` is recorded and not acted on, so a denied decision can sit beside a succeeded outcome: that pairing is the finding, not a contradiction. `fail_mode` is the configured behaviour when policy cannot be evaluated at all, and says nothing about a decision that was reached. |
 | `outcome` | object | `status` (`succeeded`, `failed`, `unknown`), `code`, `latency_ms`, `error_class`. |
-| `estate` | string | The system the action landed in. The join key for revocation. |
+| `estate` | string | The system the action landed in. The join key when actions are grouped by the system they landed in. |
 | `signature` | object | Detached. See section 5. |
 | `anchor` | object | Detached, added asynchronously. See section 7. |
 

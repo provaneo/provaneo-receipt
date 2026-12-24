@@ -1,0 +1,34 @@
+[package]
+name = "receipt-fuzz"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+# Its own workspace, so the ordinary `cargo test`, `cargo clippy` and `cargo build`
+# at the top of the repository never try to build it. These targets need a nightly
+# compiler and libFuzzer's sanitiser runtime, which the released binary does not.
+[workspace]
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+serde_json = { version = "1", features = ["float_roundtrip"] }
+
+[dependencies.receipt-core]
+path = "../crates/receipt-core"
+
+[[bin]]
+name = "canonical_form"
+path = "fuzz_targets/canonical_form.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "receipt_parsing"
+path = "fuzz_targets/receipt_parsing.rs"
+test = false
+doc = false
+bench = false

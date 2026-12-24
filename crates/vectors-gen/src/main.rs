@@ -116,8 +116,8 @@ fn main() {
         ),
         body(
             4,
-            "control-plane",
-            "revocation.plan.execute",
+            "ops-agent",
+            "identity.sessions.list",
             "allow",
             "succeeded",
             "identity",

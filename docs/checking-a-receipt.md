@@ -46,6 +46,29 @@ that what you downloaded is what was published. On Windows,
 `Get-FileHash .\provaneo-vX.Y.Z-windows-x86_64.zip` prints it; on macOS and Linux,
 `shasum -a 256 <file>`. Compare it with the line in `SHA256SUMS`. This is optional.
 
+A matching fingerprint says the file is intact. It does not say we published it: anyone
+can write a `SHA256SUMS` for files of their own. So `SHA256SUMS` is signed, and
+`SHA256SUMS.sigstore.json` beside it on the releases page is the signature. It is a
+keyless Sigstore signature, made by the release workflow itself, and what it attests is
+that this repository's `release.yml` produced those bytes at that tag. There is no key of
+ours for you to trust or for us to lose. To check it, with `pip install sigstore` and the
+version you downloaded in place of `vX.Y.Z`:
+
+```
+sigstore verify identity SHA256SUMS \
+    --bundle SHA256SUMS.sigstore.json \
+    --cert-identity "https://github.com/provaneo/provaneo-receipt/.github/workflows/release.yml@refs/tags/vX.Y.Z" \
+    --cert-oidc-issuer "https://token.actions.githubusercontent.com"
+```
+
+Both of those values matter, and a check that leaves either out is not a check: the
+identity says which workflow in which repository signed, and the issuer says who vouched
+for that identity, which here is GitHub's own token service. `cosign` verifies the same
+bundle if you would rather use it. The signature covers `SHA256SUMS`, and `SHA256SUMS`
+covers the archives, so checking the signature and then the fingerprint reaches every
+file. This is optional too, and it is the part that would catch a file nobody here
+published.
+
 **On a Mac, there is nothing to download, and you need the source build.** GitHub gave
 this organisation no macOS machine when 0.1.8 was built, twice, each time waiting fifteen
 minutes without starting, so that release published nothing at all and the Mac leg was

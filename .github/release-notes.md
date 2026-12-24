@@ -33,6 +33,30 @@ implementation under `js/` needs nothing but Node.
 On any machine without an archive here, a Mac included, and on any ARM machine,
 `cargo build --release -p receipt-cli` produces the same checker from the same source.
 
+## What is new in 0.1.11
+
+**`SHA256SUMS` is signed.** A fingerprint proves a download is intact; it does not say we
+published it, and anybody can write a `SHA256SUMS` of their own. `SHA256SUMS.sigstore.json`
+on this page is a keyless Sigstore signature made by this repository's release workflow,
+and `docs/checking-a-receipt.md` gives the exact command to check it, with the identity and
+the issuer spelled out. A signature nobody can check is decoration, so the command is part
+of the release rather than something to work out.
+
+**A parts list.** `provaneo-vX.Y.Z-sbom.spdx.json` lists what is inside the binary, named
+and versioned, so a question about a crate can be answered from this page. It is covered by
+`SHA256SUMS`, and so by the signature.
+
+**The reader is fuzzed.** Canonicalisation and receipt parsing now have fuzz targets that
+run on every change: malformed input must produce an error rather than a crash, and
+canonicalising twice must give the same bytes, because two readers that disagree about a
+digest announce nothing.
+
+**The sample receipts changed.** The fourth receipt in the sample chain called a tool and
+an agent named after work that does not exist yet. They are ordinary names now. Every
+sample shares one Merkle tree, so the tree values and three signatures in `vectors/` moved
+with them. Nothing in the format changed, and the digest of the sample receipt is what it
+was.
+
 ## What is new in 0.1.10
 
 **The Linux archive now starts on every common Linux system, Alpine included.** It was
