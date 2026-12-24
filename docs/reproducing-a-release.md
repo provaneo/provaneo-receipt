@@ -12,12 +12,19 @@ to discover.
 There are two downloads and the answer is not the same for both. It was measured for
 each rather than stated for the pair.
 
-**`provaneo-vX.Y.Z-linux-x86_64.tar.gz` — the binary inside it reproduces.** Built from
-the tag, with the toolchain pinned in `rust-toolchain.toml` and the flags below, it is
-byte for byte the binary in that archive. Where you build it does not matter. Every
-release run builds the same source twice more, on two machines at two different
-directories, and **fails** if those binaries differ, so the claim is checked as each
-release is made rather than when somebody thinks to ask.
+**`provaneo-vX.Y.Z-linux-x86_64.tar.gz` — no published download rebuilds to the same
+bytes, so nothing is claimed for it today.** For the current release, v0.1.13, the binary
+in that archive is `56d9dbaf…` and rebuilding it from the tag gives `678ec976…`. The
+reason is that the release and the check that compares it were built on different Ubuntu
+images, which changes the C toolchain that links the musl target and so changes the
+bytes.
+
+The method below is published all the same, because it is how you check us and because
+it is what we are working to. Build from the tag, with the toolchain pinned in
+`rust-toolchain.toml` and the flags below, and where you build it does not matter: two
+rebuilds at different directories on two machines do agree with each other. What they do
+not yet do is agree with the file on the releases page. This paragraph changes on the day
+a published download has been rebuilt and matched, and not before.
 
 **`provaneo-vX.Y.Z-windows-x86_64.zip` — nothing is claimed. It does not reproduce, and
 here is exactly why.** Two builds of one commit, measured on 24 December 2026, differed
