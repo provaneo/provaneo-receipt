@@ -1,0 +1,80 @@
+{
+  "action": {
+    "params_hash": "sha256:b42054c690018e10936c37c95779865152311525d81a13a1d4903b5b61fa6fe5",
+    "params_schema_hash": "sha256:1252ea99b36994e8d03dcd2940d7158b60d7f75b6dbb50c35e6b892d6bdd230d",
+    "protocol": "mcp/2026-07-28",
+    "resource": {
+      "estate": "payments",
+      "region": "us-east"
+    },
+    "selectors": {
+      "amount_bucket": "100-500",
+      "currency": "USD"
+    },
+    "tool": "payments.refunds.create",
+    "tool_digest": "sha256:48be41dc02cfde4d219c968f1c204ab8efd6bc745d8c2b74d9bb7220bb6a8dfd",
+    "transport": "streamable-http"
+  },
+  "agent": {
+    "build_digest": "sha256:87bbdb0e7ea7bc741bbdfd3286045ed13bf5f1613309cbfa39116e353e14aa14",
+    "id": "spiffe://acme.example/ns/prod/agent/refund-bot",
+    "name": "refund-bot",
+    "runtime": "python/3.12 langgraph/0.6.2",
+    "version": "2.4.1"
+  },
+  "estate": "payments",
+  "invocation": {
+    "chain": [
+      {
+        "actor": "spiffe://acme.example/ns/prod/agent/support-triage",
+        "hop": 0,
+        "receipt_id": "01JQ8F3J9X1A2B3C4D5E6F7G8H"
+      },
+      {
+        "actor": "spiffe://acme.example/ns/prod/agent/refund-bot",
+        "hop": 1
+      }
+    ],
+    "session_id": "sess_6d1b9e",
+    "trace_id": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+    "trigger": "ticket:zendesk/884213"
+  },
+  "issued_at": "2026-12-20T16:42:09.118Z",
+  "outcome": {
+    "code": "201",
+    "error_class": null,
+    "latency_ms": 812,
+    "status": "succeeded"
+  },
+  "policy": {
+    "bundle_digest": "sha256:06706848ff09b20924da31384bc66b1b056ca49e0baffb5877a42a836dcdf123",
+    "bundle_id": "pb_2026_12_18_a",
+    "decision": "deny",
+    "engine": "cedar/4.11.0",
+    "evaluated_in_us": 412,
+    "fail_mode": "open",
+    "matched": [
+      "refund-limit-per-principal"
+    ],
+    "mode": "observed"
+  },
+  "prev_hash": "sha256:0141ef4b40ef07ab98781b49f6e3049d2f1a878b1632f0210277413369033120",
+  "principal": {
+    "delegated_at": "2026-11-04T09:12:44.000Z",
+    "delegation_id": "del_77a3f1",
+    "email_hash": "sha256:511642435ed070b17da7b5fbc86554c16077e4fe814802f24b1200499c841743",
+    "idp": "https://acme.okta.com",
+    "subject": "00u1a9ztv2QkLmN0h7",
+    "type": "human"
+  },
+  "receipt_id": "01JQ8F3K2M4P6R8T0V2X4Z6B8D",
+  "schema": "receipt/v1",
+  "sequence": 418822,
+  "signature": {
+    "alg": "ecdsa-p256-sha256",
+    "canonicalization": "jcs/rfc8785",
+    "key_id": "ten_8f2c1a/2026-12",
+    "value": "ZJiI94PvykNMi29TKBpUyFBZ2V6nJ3fPXdvET3Q18s7dW98Z/ZpsSr/MsNHqgouEJNbTYGF2OqSkQ2yRTdabqw=="
+  },
+  "tenant_id": "ten_4b91e7"
+}

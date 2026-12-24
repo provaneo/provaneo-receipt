@@ -15,6 +15,36 @@ jobs:
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test
 
+      # Two promises the library tests cannot make, because they are about what the
+      # COMMAND does: the exit status and the words a reader sees. Both were faults
+      # where the checker told somebody a record was fine without having established
+      # it, so both are pinned here rather than left to be noticed again.
+      - name: verify refuses without a trust root, and says so usefully
+        shell: bash
+        run: |
+          set +e
+          cargo run -q -p receipt-cli -- verify vectors/receipt/example-signed.json \
+            > refusal.txt 2>&1
+          code=$?
+          set -e
+          cat refusal.txt
+          [ "$code" -eq 3 ] || { echo "expected exit 3, got $code"; exit 1; }
+          grep -q "verify needs a trust root" refusal.txt
+          grep -q "vectors/trust-root.json" refusal.txt
+          grep -q "provaneo-recorder init" refusal.txt
+
+      - name: a key from another tenant is not a valid signature
+        shell: bash
+        run: |
+          set +e
+          cargo run -q -p receipt-cli -- verify vectors/receipt/example-wrong-tenant.json \
+            --trust-root vectors/trust-root.json > tenant.txt 2>&1
+          code=$?
+          set -e
+          cat tenant.txt
+          [ "$code" -eq 1 ] || { echo "expected exit 1, got $code"; exit 1; }
+          grep -q "wrong tenant" tenant.txt
+
   dependencies:
     # What a change brings in with it, read before it is merged rather than after it
     # ships: a new dependency, a version with a known vulnerability, or a licence this
