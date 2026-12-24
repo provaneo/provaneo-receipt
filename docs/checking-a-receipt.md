@@ -227,7 +227,7 @@ The same command, with your own files. You need:
   a recomputed root into a proved one, since a proof names the root it expects.
 
 **Take the checkpoint from the log, not from whoever handed you the receipts.** This is
-the one place where where a file came from changes what it proves. The three checks above
+the one place where a file came from changes what it proves. The three checks above
 inclusion all ask whether the signing key signed something, and the holder of that key can
 sign whatever they like, including a rewritten record and a fresh checkpoint to match it.
 A checkpoint fetched from the log is the one statement in the set that the key holder did

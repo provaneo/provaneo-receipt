@@ -19,7 +19,7 @@ That is three pieces, and this repository is two of them:
 | --- | --- | --- |
 | Connect | The recorder, which stands in the path of your agent's tool calls | [provaneo-recorder](https://github.com/provaneo/provaneo-recorder) |
 | Record | The format a receipt is written in | Here: `SPEC.md`, `schema/`, `vectors/` |
-| Check | The `provaneo` command, which proves a receipt | Here: the releases page |
+| Check | The `provaneo` command, which checks a receipt | Here: the releases page |
 
 You do not need the recorder to start. A signed sample receipt comes with the checker, so
 you can see the whole thing work before you record anything of your own.
