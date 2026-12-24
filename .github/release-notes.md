@@ -60,10 +60,11 @@ published and validated by nothing until now. The specification is also correcte
 called the trust root a signed document: it carries no signature, and where you obtained
 it is the whole of its security.
 
-**A licence rule is in the workflow and does not apply yet.** Dependency review is
-configured to refuse copyleft licences, but it cannot run until the dependency graph is
-switched on for this repository, which is a settings change. The workflow says so in as
-many words, so that nobody reads the rule as enforcement it is not.
+**A pull request that brings in a copyleft dependency is now refused.** Dependency review
+runs with a denial list, and it was watched refusing a licence before being relied on. It
+reviews what a change adds rather than what is already here, which is the point: this
+binary is Apache-2.0 and a reciprocal licence arriving in its tree is a licence we would
+be breaking.
 
 ## What is new in 0.1.11
 
