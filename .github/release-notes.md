@@ -33,6 +33,30 @@ implementation under `js/` needs nothing but Node.
 On any machine without an archive here, a Mac included, and on any ARM machine,
 `cargo build --release -p receipt-cli` produces the same checker from the same source.
 
+## What is new in 0.1.13
+
+Nothing changes in the checker itself. Three things change in what you can find out
+about it.
+
+**The Linux download can be rebuilt from source and compared, and the steps are
+published.** `docs/reproducing-a-release.md` gives the exact commands, the compiler
+version they must be run with, and what to check if your digest differs. The compiler is
+now pinned in `rust-toolchain.toml` rather than being whatever `stable` meant on the day,
+because a claim that holds only until the compiler changes under us is not a claim. Every
+release run now builds the source twice more, on two machines at two different
+directories, and fails if the binaries differ.
+
+**Nothing is claimed for the Windows download, and the page says why.** Two builds of one
+commit differ in twenty bytes: the linker records when it ran in the PE header and the
+debug directory. That is the Windows toolchain, not the source, and we would rather name
+it than let one sentence cover both downloads.
+
+**Every dependency is checked against a licence list, and the parts list now names each
+one.** The list holds ten permissive terms, each with its reason beside it, and the check
+reads the whole locked dependency graph on every change rather than only what a change
+adds. The parts list published with 0.1.12 recorded no licence for any of its 66
+packages; this one carries each package's declared licence.
+
 ## What is new in 0.1.12
 
 **`verify` now refuses to run without `--trust-root`, and exits 3.** Before this, leaving

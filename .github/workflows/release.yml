@@ -84,6 +84,16 @@ jobs:
       - name: Add the target
         run: rustup target add ${{ matrix.target }}
 
+      # Before anything is built for release: the licence reader's own test, then the
+      # reader. A dependency this product cannot ship should stop the release rather
+      # than be found in it afterwards.
+      - name: Every dependency must be one we can ship
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          python3 .github/dependency-review.py --selftest
+          python3 .github/dependency-review.py
+
       # musl-gcc links against musl instead of the runner's glibc. The recorder installs
       # it on the same line for the same reason.
       - name: A C library the binary can carry with it
@@ -96,6 +106,14 @@ jobs:
           CC_x86_64_unknown_linux_musl: musl-gcc
           CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER: musl-gcc
         run: |
+          # These two flags keep a builder's home directory and working path out of the
+          # binary. They are ALSO part of the published digest: measured on 24 December
+          # 2026, the same source at the same commit builds cad1ba7d... with them and
+          # 30236b6c... without, so anyone reproducing a release has to pass exactly
+          # these. They are not, as was first assumed, what makes the build independent
+          # of where it ran: a build with no remapping at all still matched across two
+          # paths, because nothing in this dependency tree writes its build directory
+          # into what it produces. docs/reproducing-a-release.md states both facts.
           RUSTFLAGS="--remap-path-prefix=$HOME/.cargo=/cargo --remap-path-prefix=$PWD=/src" \
             cargo build --release --locked -p receipt-cli --target ${{ matrix.target }}
 
@@ -151,8 +169,14 @@ jobs:
           grep -q "invalid" out.txt || { echo "the signature check must report invalid"; exit 1; }
 
       - name: Package
+        # The archive is built to be comparable, not merely to unpack. Entries in a
+        # fixed order, every timestamp taken from the commit rather than from the clock,
+        # owners dropped, and gzip told not to record its own name and time. Without
+        # this, two archives of identical files differ because tar ran twice, and
+        # comparing them would prove nothing about the build.
         shell: bash
         run: |
+          set -euo pipefail
           dir="provaneo-${{ github.ref_name }}-${{ matrix.name }}"
           mkdir "$dir"
           if [ -f "target/${{ matrix.target }}/release/provaneo.exe" ]; then
@@ -162,11 +186,22 @@ jobs:
           fi
           cp README.md SPEC.md LICENSE NOTICE "$dir/"
           cp -r vectors "$dir/vectors"
+
+          # The commit's own date: a fixed point that an outsider rebuilding this tag can
+          # work out for themselves, unlike the moment the job happened to run.
+          stamp=$(git show -s --format=%cI "$GITHUB_SHA")
+          echo "archive timestamp: $stamp"
+          TZ=UTC find "$dir" -exec touch -h -d "$stamp" {} +
+
           if [ "${{ runner.os }}" = "Windows" ]; then
-            7z a -tzip "$dir.zip" "$dir" > /dev/null
+            # 7z writes entries in the order it is given them, so they are given sorted.
+            find "$dir" -type f | sort > files.txt
+            7z a -tzip -mtc=off "$dir.zip" @files.txt > /dev/null
           else
-            tar -czf "$dir.tar.gz" "$dir"
+            tar --sort=name --format=gnu --numeric-owner --owner=0 --group=0 \
+              --mtime="$stamp" -cf - "$dir" | gzip -9 -n > "$dir.tar.gz"
           fi
+          sha256sum "$dir".* || true
 
       - uses: actions/upload-artifact@v4
         with:
@@ -246,6 +281,15 @@ jobs:
             --source-version "${{ github.ref_name }}" \
             -o "spdx-json=dist/provaneo-${{ github.ref_name }}-sbom.spdx.json"
 
+      - name: Give the parts list its licences
+        # Syft reads Cargo.lock, which carries no licence, so every entry arrived as
+        # NOASSERTION and v0.1.12 shipped a parts list that said nothing about what may
+        # be done with what is in it. The locked metadata does carry the declared
+        # licence, so it is joined in here.
+        run: |
+          python3 .github/sbom-licences.py \
+            "dist/provaneo-${{ github.ref_name }}-sbom.spdx.json"
+
       - name: The parts list must describe the binary
         # v0.1.11's parts list was wrong and the run was green, which is the whole
         # argument for this step. A component whose name holds a slash came from
@@ -262,6 +306,17 @@ jobs:
             echo "these are not in the lock file:"; echo "$outside"; exit 1; }
           jq -r '.packages[].name' "$doc" | grep -qx receipt-cli || {
             echo "the parts list does not name receipt-cli"; exit 1; }
+          # And it must say what may be done with each part, not only name it. A
+          # handful without a declared licence is possible and would be named above by
+          # the step that fills them in; a document where most of them are unknown is
+          # the fault v0.1.12 shipped, and it stops the release.
+          total=$(jq '.packages | length' "$doc")
+          unknown=$(jq '[.packages[] | select(.licenseConcluded == "NOASSERTION" or
+                        .licenseConcluded == null)] | length' "$doc")
+          echo "$unknown of $total packages carry no licence"
+          [ "$unknown" -eq 0 ] || {
+            echo "a parts list that cannot say what may be done with its contents is"
+            echo "half a parts list; refusing to publish it"; exit 1; }
           echo "$name: $(jq '.packages|length' "$doc") components, all from the lock file"
 
       - name: Checksums
@@ -318,6 +373,15 @@ jobs:
   # On a tag it tests that tag. On a manual run from a branch, where nothing was
   # published, it tests the latest release instead, which is how the wiring gets
   # exercised without making a release.
+  # Every release is compared as it is made, rather than when somebody thinks to ask.
+  # It builds the same source twice more, on two runners at two different paths, and
+  # fails if the Linux binaries differ.
+  reproducible:
+    needs: build
+    uses: ./.github/workflows/reproducible.yml
+    permissions:
+      contents: read
+
   other-systems:
     needs: publish
     uses: ./.github/workflows/other-systems.yml

@@ -1,0 +1,15 @@
+# Pinned, and the reproducibility claim depends on it.
+#
+# On 24 December 2026 a run of .github/workflows/reproducible.yml upgraded rustup's
+# stable toolchain MID-RUN, 1.100.1 to 1.101.0. Both legs happened to land on the same
+# version and the binaries matched; an hour earlier they would not have, and nothing
+# would have said so. "Reproducible until GitHub updates Rust" is not a claim worth
+# making, so the version is written down here and the claim is made against it and no
+# other. docs/reproducing-a-release.md says the same to a reader.
+#
+# Raising it is a deliberate change: the digests in that document change with it.
+[toolchain]
+channel = "1.101.0"
+profile = "minimal"
+components = ["rustfmt", "clippy"]
+targets = ["x86_64-unknown-linux-musl", "x86_64-pc-windows-msvc"]
