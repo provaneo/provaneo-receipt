@@ -48,8 +48,14 @@ that what you downloaded is what was published. On Windows,
 `shasum -a 256 <file>`. Compare it with the line in `SHA256SUMS`. This is optional.
 
 On Apple silicon there is no archive yet, because GitHub is not currently giving this
-organisation an arm64 machine to build on. Build it instead: install
-[Rust](https://rustup.rs), then paste these four lines:
+organisation an arm64 machine to build on.
+
+The Intel archive above will usually run on Apple silicon through Rosetta, macOS's
+compatibility layer for Intel software, which macOS offers to install the first time one
+is opened. We have no Apple silicon machine to test that on, so the build below is the
+route we can stand behind.
+
+Build it instead: install [Rust](https://rustup.rs), then paste these four lines:
 
 ```
 git clone https://github.com/provaneo/provaneo-receipt.git
