@@ -105,7 +105,11 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: cargo run --bin make-vectors
-      - run: git diff --exit-code vectors/
+      # `git diff` sees changes to files git already tracks and says nothing about a
+      # file the generator has just invented, so a NEW vector could appear in a run and
+      # leave this job green while the repository did not carry it. Staging first makes
+      # an added file part of the diff.
+      - run: git add -A vectors/ && git diff --cached --exit-code vectors/
       - name: Keep the regenerated vectors when they differ
         # Saying the vectors changed without saying what they changed to leaves the
         # next person to recreate them before they can look. They are small, and a

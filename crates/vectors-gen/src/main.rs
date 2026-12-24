@@ -208,10 +208,7 @@ fn main() {
         "value": B64.encode(sig.to_bytes()),
         "canonicalization": keys::CANONICALIZATION,
     });
-    write_json(
-        out.join("receipt/example-wrong-tenant.json"),
-        &other_tenant,
-    );
+    write_json(out.join("receipt/example-wrong-tenant.json"), &other_tenant);
 
     // A chain with a receipt removed: the sequence jumps and the link breaks.
     let gapped: Vec<Value> = signed
