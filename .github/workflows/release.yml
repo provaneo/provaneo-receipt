@@ -86,8 +86,24 @@ jobs:
           echo "tag $tag, crate $crate"
           test "$tag" = "$crate" || { echo "tag $tag does not match crate version $crate"; exit 1; }
 
-      - name: Add the target
-        run: rustup target add ${{ matrix.target }}
+      - name: The pinned toolchain must carry the target
+        # This used to be a bare `rustup target add`, and it installs nothing: both
+        # targets are listed in rust-toolchain.toml, so the pin file has already put
+        # them on the pinned toolchain. A step that always reports success whether or
+        # not it did anything is how the recorder lost a release, so rather than delete
+        # the line it now asks afterwards whether the target really is there, under the
+        # toolchain the pin file names. If the pin file ever stops listing a target, the
+        # add still covers it and the check still proves it.
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup target add ${{ matrix.target }}
+          rustc --version
+          rustup target list --installed | tr -d '\r' > installed.txt
+          cat installed.txt
+          grep -qx -- "${{ matrix.target }}" installed.txt || {
+            echo "${{ matrix.target }} is not installed for the pinned toolchain"
+            exit 1; }
 
       # Before anything is built for release: the licence reader's own test, then the
       # reader. A dependency this product cannot ship should stop the release rather
