@@ -33,6 +33,18 @@ implementation under `js/` needs nothing but Node.
 On any machine without an archive here, a Mac included, and on any ARM machine,
 `cargo build --release -p receipt-cli` produces the same checker from the same source.
 
+## What is new in 0.1.10
+
+**The Linux archive now starts on every common Linux system, Alpine included.** It was
+built against the build machine's C library, so on a system without glibc the loader it
+asked for was absent and the shell answered `provaneo: not found` — which reads like a
+missing file rather than a missing library. The Linux binary is now built against musl and
+carries its C library inside it: one archive, the same name as before, nothing for a reader
+to choose between. The checker opens no network connection and resolves no hostname, so
+there is nothing a static build costs it. The release workflow now refuses to publish
+unless every archive it expects is present, and asserts that the Linux binary names no
+loader and needs no shared library before it is packaged.
+
 ## What is new in 0.1.9
 
 Nothing in the checker itself. 0.1.9 exists because v0.1.8 published no files: its macOS

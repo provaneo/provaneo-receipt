@@ -8,6 +8,16 @@ on:
 permissions:
   contents: write
 
+# Every archive a release must carry, one line each, written as the part of the file
+# name that follows provaneo-<version>-. The publish job counts them before it writes
+# SHA256SUMS and fails if one is absent, so a leg that dies quietly cannot leave a
+# smaller release that still looks perfectly consistent. Adding a build leg means
+# adding its archive here, and this is the only place the names are listed.
+env:
+  EXPECTED_ARCHIVES: |
+    linux-x86_64.tar.gz
+    windows-x86_64.zip
+
 jobs:
   build:
     name: ${{ matrix.name }}
@@ -18,9 +28,17 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # The Linux archive is built against musl and carries its C library inside
+          # the binary, so the one file runs on the common server distributions and on
+          # Alpine alike. Dynamically linked, it did not: on a system without glibc the
+          # loader is missing and the shell says "provaneo: not found", which reads like
+          # a missing file rather than a missing library. The checker calls into libc
+          # only to read files and write to the terminal, with no OpenSSL, no network
+          # and no name resolution, so a static build loses nothing. The archive keeps
+          # its name: a reader should not have to know which C library their system has.
           - name: linux-x86_64
             os: ubuntu-latest
-            target: x86_64-unknown-linux-gnu
+            target: x86_64-unknown-linux-musl
           # THERE IS NO macOS LEG IN THIS RELEASE, and the reason is machines rather
           # than code. On 24 December 2026 the v0.1.8 release asked for macos-26-intel
           # twice: the first request sat fifteen minutes and one second and was killed
@@ -66,11 +84,45 @@ jobs:
       - name: Add the target
         run: rustup target add ${{ matrix.target }}
 
+      # musl-gcc links against musl instead of the runner's glibc. The recorder installs
+      # it on the same line for the same reason.
+      - name: A C library the binary can carry with it
+        if: contains(matrix.target, 'linux-musl')
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+
       - name: Build
         shell: bash
+        env:
+          CC_x86_64_unknown_linux_musl: musl-gcc
+          CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER: musl-gcc
         run: |
           RUSTFLAGS="--remap-path-prefix=$HOME/.cargo=/cargo --remap-path-prefix=$PWD=/src" \
             cargo build --release --locked -p receipt-cli --target ${{ matrix.target }}
+
+      - name: The Linux binary carries its own C library
+        # The whole point of the musl leg. A dynamically linked archive checksums
+        # correctly and still cannot start on Alpine, where the loader it names is
+        # absent and the shell reports "provaneo: not found", so neither the checksums
+        # nor the completeness guard can see the fault. What is asserted here is the
+        # cause rather than the symptom: no interpreter to be missing and no shared
+        # library to be absent. `file` says static-pie linked for this build, which is
+        # why its wording is printed rather than matched. The recorder asserts the same
+        # two things in the same way.
+        if: contains(matrix.target, 'linux-musl')
+        shell: bash
+        run: |
+          set -euo pipefail
+          bin="target/${{ matrix.target }}/release/provaneo"
+          file "$bin"
+          if readelf -l "$bin" | grep -q INTERP; then
+            echo "the binary asks for a loader, so it is not static" >&2
+            exit 1
+          fi
+          if readelf -d "$bin" 2>/dev/null | grep -q NEEDED; then
+            echo "the binary needs a shared library, so it is not static" >&2
+            exit 1
+          fi
+          echo "static: no loader and no shared library."
 
       - name: Check the binary against the published vectors
         shell: bash
@@ -126,8 +178,6 @@ jobs:
 
   publish:
     needs: build
-    # A manual run sits on a branch, and a release named after a branch is not a release.
-    if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -137,11 +187,48 @@ jobs:
           path: dist
           merge-multiple: true
 
+      - name: Every expected archive must be here
+        # Before this check, SHA256SUMS was written over whatever archives happened to
+        # arrive, so a release missing one was consistent with itself and said nothing.
+        # The run on a branch gets the same check, which is how the check itself is
+        # tested without making a release.
+        working-directory: dist
+        shell: bash
+        run: |
+          found=0
+          expected=0
+          missing=""
+          while read -r suffix; do
+            [ -n "$suffix" ] || continue
+            expected=$((expected + 1))
+            archive="provaneo-${GITHUB_REF_NAME}-${suffix}"
+            if [ -f "$archive" ]; then
+              found=$((found + 1))
+              echo "found    $archive"
+            else
+              missing="$missing $archive"
+              echo "MISSING  $archive"
+            fi
+          done <<< "$EXPECTED_ARCHIVES"
+          shopt -s nullglob
+          for archive in provaneo-*; do
+            case " $(echo "$EXPECTED_ARCHIVES" | tr '\n' ' ') " in
+              *" ${archive#provaneo-${GITHUB_REF_NAME}-} "*) ;;
+              *) echo "unlisted $archive" ;;
+            esac
+          done
+          echo "$found of $expected expected archives present"
+          [ -z "$missing" ] || {
+            echo "refusing to publish without:$missing"; exit 1; }
+
       - name: Checksums
         working-directory: dist
         run: sha256sum provaneo-* > SHA256SUMS
 
       - name: Release
+        # A manual run sits on a branch, and a release named after a branch is not a
+        # release. Everything above it runs on a branch; only this does not.
+        if: startsWith(github.ref, 'refs/tags/')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

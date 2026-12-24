@@ -1,0 +1,57 @@
+# Runs the published reader, on the systems people run, against this repository's own
+# published vectors. Nothing here builds from source: the question is whether the download
+# somebody takes today starts and gives the right answers where they put it.
+name: other systems
+
+on:
+  release:
+    types: [published]
+  schedule:
+    - cron: "11 7 * * 1"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release to test. Leave blank for the latest.
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  server-linux:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # The tags an operator would choose, so each one keeps receiving security updates
+        # and this measures the distribution rather than a frozen copy of it. The C library
+        # is named beside each as a reminder of why it is on the list.
+        include:
+          - { name: Ubuntu 24.04 LTS (glibc 2.39), image: "ubuntu:24.04" }
+          - { name: Ubuntu 22.04 LTS (glibc 2.35), image: "ubuntu:22.04" }
+          - { name: Debian 13 (glibc 2.41), image: "debian:13-slim" }
+          - { name: Debian 12 (glibc 2.36), image: "debian:12-slim" }
+          - { name: Rocky Linux 9 (glibc 2.34), image: "rockylinux/rockylinux:9" }
+          - { name: AlmaLinux 9 (glibc 2.34), image: "almalinux:9" }
+          - { name: Amazon Linux 2023 (glibc 2.34), image: "amazonlinux:2023" }
+          - { name: Alpine 3.21 (musl), image: "alpine:3.21" }
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Take the published download
+        run: tests/other-systems/fetch-release.sh "${{ inputs.tag || github.event.release.tag_name }}" linux-x86_64 kit provaneo
+
+      - name: Run the checks on ${{ matrix.name }}
+        run: |
+          # The vectors come out of the archive, not out of this checkout: a stranger
+          # has only the download, and a reader checked against vectors from a different
+          # commit would be a test of this repository rather than of that download.
+          cp tests/other-systems/check-reader.sh kit/
+          docker run --rm --network none -v "$PWD/kit:/kit" -w /kit \
+            "${{ matrix.image }}" /bin/sh /kit/check-reader.sh /kit /kit/vectors

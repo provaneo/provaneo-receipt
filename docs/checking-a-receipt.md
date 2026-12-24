@@ -263,6 +263,11 @@ hour after you tried to run it. Or clear the download mark from the terminal wit
 you left off the `./` at the front on macOS and Linux. `ls` or `dir` should show
 `provaneo` and a `vectors` folder.
 
+**`provaneo: not found` on Alpine or another system without glibc.** That message is what
+a shell says when the file is there but the system library it was built against is not.
+The published Linux archive is built to carry its own, so take the current release: this
+was true of releases before 0.1.10 and is fixed in it.
+
 **`permission denied` on macOS or Linux.** `chmod +x ./provaneo`, then run it again.
 
 **`digest is not 64 hex characters`.** The file holds a shortened hash such as
