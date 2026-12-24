@@ -96,12 +96,14 @@ jobs:
           CC_x86_64_unknown_linux_musl: musl-gcc
           CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER: musl-gcc
         run: |
-          # THESE TWO FLAGS ARE LOAD-BEARING, and not only for privacy. They were added
-          # so that no builder's home directory ships inside a binary, and they are also
-          # the whole reason the same source builds the same bytes at a different path:
-          # the path never reaches the output. docs/reproducing-a-release.md rests on
-          # them. Remove them and the release still builds, still passes every test, and
-          # quietly stops being reproducible.
+          # These two flags keep a builder's home directory and working path out of the
+          # binary. They are ALSO part of the published digest: measured on 24 December
+          # 2026, the same source at the same commit builds cad1ba7d... with them and
+          # 30236b6c... without, so anyone reproducing a release has to pass exactly
+          # these. They are not, as was first assumed, what makes the build independent
+          # of where it ran: a build with no remapping at all still matched across two
+          # paths, because nothing in this dependency tree writes its build directory
+          # into what it produces. docs/reproducing-a-release.md states both facts.
           RUSTFLAGS="--remap-path-prefix=$HOME/.cargo=/cargo --remap-path-prefix=$PWD=/src" \
             cargo build --release --locked -p receipt-cli --target ${{ matrix.target }}
 

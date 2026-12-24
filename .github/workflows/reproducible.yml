@@ -4,9 +4,12 @@
 # exactly that, where a dependency's build script put its own output directory into
 # generated code, and the binary reproduced at the same path and not at a different one.
 #
-# What makes this pass is .github/workflows/release.yml's --remap-path-prefix flags, and
-# that is worth knowing before anybody tidies them away. docs/reproducing-a-release.md
-# says the same to a reader, and tells an outsider how to repeat it.
+# It passes today because nothing in this dependency tree writes its own build
+# directory into its output. That was measured rather than assumed: a build with no
+# --remap-path-prefix at all still matched across two paths. The flags are kept because
+# they keep the builder's home out of the binary and because they are part of the
+# published digest, not because they are what makes this work. The day a dependency with
+# a build script of that kind arrives, this job is what will notice.
 #
 # The Linux comparison FAILS on a difference. The Windows one reports and does not,
 # because it has not been watched passing yet and a claim nobody has tested is not a
