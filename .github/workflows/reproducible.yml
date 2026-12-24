@@ -146,8 +146,12 @@ jobs:
           # against the published signature, before anything is compared.
           grep -- '-linux-x86_64.tar.gz' SHA256SUMS | sha256sum -c -
           if [ -f SHA256SUMS.sigstore.json ]; then
-            pip install --quiet sigstore
-            sigstore verify identity SHA256SUMS \
+            # In its own environment: installed into the runner's system Python it
+            # picks up that Python's older pyOpenSSL and dies with "module 'lib' has
+            # no attribute 'GEN_EMAIL'" before it checks anything.
+            python3 -m venv /tmp/sigstore-env
+            /tmp/sigstore-env/bin/pip install --quiet sigstore
+            /tmp/sigstore-env/bin/sigstore verify identity SHA256SUMS \
               --bundle SHA256SUMS.sigstore.json \
               --cert-identity "https://github.com/${{ github.repository }}/.github/workflows/release.yml@refs/tags/$tag" \
               --cert-oidc-issuer "https://token.actions.githubusercontent.com"
