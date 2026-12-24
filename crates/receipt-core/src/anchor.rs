@@ -138,3 +138,129 @@ pub fn proof_for(digests: &[[u8; 32]], index: usize) -> Option<InclusionProof> {
         path,
     })
 }
+
+/// Two checkpoints that cannot both describe one history.
+///
+/// A checkpoint is the one statement about a tenant's records that the tenant did not
+/// make, so two of them that disagree is the strongest evidence this format can carry:
+/// either the records were rewritten after they were anchored, or two different
+/// histories were anchored under one log name. Neither has an innocent reading.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Conflict {
+    pub reason: String,
+    /// Positions in the set that was compared, not identifiers. Two checkpoints carrying
+    /// one identifier is the case this exists to report, so an identifier cannot be what
+    /// names them.
+    pub a: usize,
+    pub b: usize,
+}
+
+/// Every pair of checkpoints that disagree, in the order found.
+///
+/// This is a comparison, not a check of either one. A conflict between two checkpoints
+/// neither of which is signed by the log says only that somebody wrote two files, so a
+/// caller reports the signatures alongside it.
+pub fn conflicts(checkpoints: &[Checkpoint]) -> Vec<Conflict> {
+    let mut found = Vec::new();
+    for i in 0..checkpoints.len() {
+        for j in (i + 1)..checkpoints.len() {
+            let (a, b) = (&checkpoints[i], &checkpoints[j]);
+            if a.log != b.log {
+                continue;
+            }
+            let overlap_from = a.sequence_from.max(b.sequence_from);
+            let overlap_to = a.sequence_to.min(b.sequence_to);
+            if overlap_from <= overlap_to {
+                if a.root != b.root {
+                    found.push(Conflict {
+                        reason: format!(
+                            "two different roots cover sequence {} to {}",
+                            crate::verify::group(overlap_from),
+                            crate::verify::group(overlap_to)
+                        ),
+                        a: i,
+                        b: j,
+                    });
+                    continue;
+                }
+                if a.sequence_from != b.sequence_from || a.sequence_to != b.sequence_to {
+                    found.push(Conflict {
+                        reason: "one root is claimed for two different ranges".to_string(),
+                        a: i,
+                        b: j,
+                    });
+                    continue;
+                }
+                if a.signature.value != b.signature.value || a.timestamp != b.timestamp {
+                    found.push(Conflict {
+                        reason: "the same batch was witnessed twice, at two different times"
+                            .to_string(),
+                        a: i,
+                        b: j,
+                    });
+                }
+                continue;
+            }
+            if a.checkpoint_id == b.checkpoint_id {
+                found.push(Conflict {
+                    reason: "two checkpoints share one identifier and cover different ranges"
+                        .to_string(),
+                    a: i,
+                    b: j,
+                });
+            }
+        }
+    }
+    found
+}
+
+/// A stretch of sequence numbers that no checkpoint in the set covers.
+///
+/// Not a fault on its own. A history is anchored from some point onward, and a tenant who
+/// started anchoring last week has every right to a gap before that. It is reported
+/// because a gap is where a rewrite would not show, and a reader should know where that is.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Gap {
+    pub from: i64,
+    pub to: i64,
+}
+
+pub fn gaps(checkpoints: &[Checkpoint]) -> Vec<Gap> {
+    let mut ranges: Vec<(i64, i64)> = checkpoints
+        .iter()
+        .map(|c| (c.sequence_from, c.sequence_to))
+        .collect();
+    ranges.sort();
+    let mut out = Vec::new();
+    let mut covered_to: Option<i64> = None;
+    for (from, to) in ranges {
+        if let Some(previous) = covered_to {
+            if from > previous + 1 {
+                out.push(Gap {
+                    from: previous + 1,
+                    to: from - 1,
+                });
+            }
+        }
+        covered_to = Some(covered_to.map_or(to, |c| c.max(to)));
+    }
+    out
+}
+
+/// Checks a checkpoint's own signature against the log's published key.
+///
+/// The same two halves as inclusion: the signature covers the canonical form of the
+/// checkpoint with its own `signature` member removed, and nothing else.
+pub fn signed_body(c: &Checkpoint) -> Vec<u8> {
+    let body = serde_json::json!({
+        "schema": c.schema,
+        "checkpoint_id": c.checkpoint_id,
+        "log": c.log,
+        "root": c.root,
+        "tree_size": c.tree_size,
+        "sequence_from": c.sequence_from,
+        "sequence_to": c.sequence_to,
+        "timestamp": c.timestamp,
+    });
+    crate::jcs::canonicalize(&body)
+}

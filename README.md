@@ -43,15 +43,15 @@ On Windows, one line: `.\provaneo.exe verify vectors\receipt\example-signed.json
 ```
 receipt_id   01JQ8F3K2M4P6R8T0V2X4Z6B8D
 digest       sha256:b67e8578931eb656bdb6480539b9e5259d994fd72e00895a97fac7b811ac39bb
-canonical    ok              (jcs/rfc8785, 1,904 bytes)
-signature    valid           (ecdsa-p256-sha256, key ten_8f2c1a/2026-12,
-                              epoch valid 2026-12-01 to 2027-03-01)
-chain        contiguous      (5 receipts, sequence 418,820 to 418,824,
-                              the segment starts at the genesis digest)
-inclusion    proved          (checkpoint ckpt_00091422, log index 8,841,203, logged
-                              2026-12-20T16:42:51.004Z,
-                              checkpoint signed by provaneo-test-log/2026, covering
-                              sequence 418,820 to 418,824)
+canonical    ok               (jcs/rfc8785, 1,904 bytes)
+signature    valid            (ecdsa-p256-sha256, key ten_8f2c1a/2026-12,
+                               epoch valid 2026-12-01 to 2027-03-01)
+chain        contiguous       (5 receipts, sequence 418,820 to 418,824,
+                               the segment starts at the genesis digest)
+inclusion    proved           (checkpoint ckpt_00091422, log index 8,841,203, logged
+                               2026-12-20T16:42:51.004Z,
+                               checkpoint signed by provaneo-test-log/2026, covering
+                               sequence 418,820 to 418,824)
 
 This output states what was checked. It is not a statement that the
 recorded action was correct, permitted or compliant.
@@ -89,7 +89,19 @@ receipt and the trust root, a valid signature tells you the record has not chang
 it was signed, and nothing about whether that party is honest. A trust root is worth
 something when you got it independently: published by the issuer at an address of their
 own, agreed in a contract, or pinned when the relationship started. The format assumes
-you obtained it that way; it cannot check that you did.
+you obtained it that way; it cannot check that you did. The same applies with more force
+to a checkpoint and to a log's key: take both from the log, not from whoever handed you
+the receipts, or the anchor is checking one of the key holder's statements against
+another.
+
+There is a third limit, and it is the one that decides how much the rest is worth. A
+signature is a question about a key, and the holder of that key can answer it either way.
+Someone who holds the signing key can edit a receipt, sign it again, recompute every
+`prev_hash` after it and sign the rest, and the canonical form, the signature and the
+chain all pass, because the key answered all three. Only the anchor asks a question the
+key holder cannot answer, because the root was countersigned by somebody else before the
+edit was made. An unanchored receipt tells you what the key holder says; the reader prints
+`not yet anchored` rather than letting that pass as silence.
 
 ## What is here
 

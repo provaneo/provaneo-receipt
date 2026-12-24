@@ -207,7 +207,11 @@ and `inclusion_proof`. `index` is the receipt's position in the log as a whole, 
 the two are unrelated numbers and a small `leaf_index` beside a large `index` is correct.
 `entry_type` names the entry format used when the checkpoint is mirrored to a public
 transparency log, and does not change the leaf hashing above, which is always taken over
-the receipt digest. The proof carries `leaf_index`, `tree_size`, `root` and `path`,
+the receipt digest. It is present only where that mirroring has happened. A checkpoint
+countersigned by a witness and not mirrored anywhere carries no `entry_type`, because a
+value there would name a publication that has not taken place.
+
+The proof carries `leaf_index`, `tree_size`, `root` and `path`,
 where each step of the path is `{ "side": "left" | "right", "hash": "sha256:..." }` and
 `side` says which side the sibling sits on.
 
@@ -216,6 +220,22 @@ A checkpoint is a JSON object with members `schema` (`checkpoint/v1`), `checkpoi
 The signature covers the canonical form of the checkpoint with its own `signature` member
 removed, by the same rules as section 3, and uses the same algorithm and encoding as
 section 5.
+
+A reader takes a checkpoint, and the log's public key, from the log, not from whoever
+handed over the receipts. A checkpoint that arrives beside the receipts was chosen by
+whoever assembled them, and a log key read from a trust root the tenant published is the
+tenant's claim about whose key it is. Taking both from the log is what makes the check a
+question the key holder cannot answer, which is the only reason the anchor exists.
+
+Where a checkpoint covers a receipt's sequence number and the copy of that receipt in
+front of the reader carries no `anchor` member, that is a failure and not a receipt
+awaiting its anchor. A receipt the log has covered cannot stop being covered, so the
+absence is the finding. This verdict is reached only from a checkpoint whose own
+signature verifies against a log key in the trust root. Sequence numbers run per tenant,
+so a checkpoint issued by another log can cover the same numbers with nothing wrong
+having happened, and a file claiming any range at all can be written by anyone. Where the
+checkpoint cannot be authenticated, a verifier reports the receipt as not yet anchored
+and says that a checkpoint was supplied which it could not check.
 
 Inclusion is proved only when both halves hold: the path from the receipt digest reaches
 the root, and the checkpoint carrying that root is signed by the log's published key.

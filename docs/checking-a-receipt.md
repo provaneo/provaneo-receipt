@@ -109,15 +109,15 @@ something real to check before you have records of your own.
 ```
 receipt_id   01JQ8F3K2M4P6R8T0V2X4Z6B8D
 digest       sha256:b67e8578931eb656bdb6480539b9e5259d994fd72e00895a97fac7b811ac39bb
-canonical    ok              (jcs/rfc8785, 1,904 bytes)
-signature    valid           (ecdsa-p256-sha256, key ten_8f2c1a/2026-12,
-                              epoch valid 2026-12-01 to 2027-03-01)
-chain        contiguous      (5 receipts, sequence 418,820 to 418,824,
-                              the segment starts at the genesis digest)
-inclusion    proved          (checkpoint ckpt_00091422, log index 8,841,203, logged
-                              2026-12-20T16:42:51.004Z,
-                              checkpoint signed by provaneo-test-log/2026, covering
-                              sequence 418,820 to 418,824)
+canonical    ok               (jcs/rfc8785, 1,904 bytes)
+signature    valid            (ecdsa-p256-sha256, key ten_8f2c1a/2026-12,
+                               epoch valid 2026-12-01 to 2027-03-01)
+chain        contiguous       (5 receipts, sequence 418,820 to 418,824,
+                               the segment starts at the genesis digest)
+inclusion    proved           (checkpoint ckpt_00091422, log index 8,841,203, logged
+                               2026-12-20T16:42:51.004Z,
+                               checkpoint signed by provaneo-test-log/2026, covering
+                               sequence 418,820 to 418,824)
 
 This output states what was checked. It is not a statement that the
 recorded action was correct, permitted or compliant.
@@ -135,6 +135,8 @@ Four checks, each with its own verdict, and two closing lines.
 | `signature valid` | The record is the one the recorder issued, it has not changed since, and the key that signed it was valid at the time. |
 | `chain contiguous` | The run of records you supplied is unbroken, and this record is one of them. |
 | `inclusion proved` | The record was in the log no later than the checkpoint that covers it, which is what fixes when it existed. |
+| `inclusion not yet anchored` | No checkpoint covers this record yet. Everything above this line is a question about the signing key, so whoever holds that key could have rewritten this record and signed it again, and nothing here would show it. |
+| `inclusion anchor removed` | A checkpoint you supplied covers this record's position, its own signature checks out against the log, and the copy in front of you carries no anchor. A record the log has covered cannot stop being covered, so the absence is the finding. A checkpoint the reader cannot authenticate never produces this line: the record reads as not yet anchored instead. |
 
 A check that could not run says `not checked` rather than passing quietly. Handing the
 checker a single receipt with no chain gives you `chain not checked`, and that is the
@@ -172,12 +174,12 @@ the same receipt with one value changed after it was issued:
 Three checks catch it independently, and the command exits with status 1 rather than 0:
 
 ```
-signature    invalid         (signature does not check out against this key)
-chain        differs         (5 receipts, sequence 418,820 to 418,824,
-                              the segment holds a receipt with this identifier, and it
-                              is not this one: the copy being verified was changed
-                              after it was issued)
-inclusion    not proved      (the path does not reach the root the proof names)
+signature    invalid          (signature does not check out against this key)
+chain        differs          (5 receipts, sequence 418,820 to 418,824,
+                               the segment holds a receipt with this identifier, and
+                               it is not this one: the copy being verified was changed
+                               after it was issued)
+inclusion    not proved       (the path does not reach the root the proof names)
 ```
 
 Inclusion is checked here without a checkpoint because the proof travels inside the
@@ -204,6 +206,15 @@ The same command, with your own files. You need:
   either way, because the proof travels inside the receipt; the checkpoint is what turns
   a recomputed root into a proved one, since a proof names the root it expects.
 
+**Take the checkpoint from the log, not from whoever handed you the receipts.** This is
+the one place where where a file came from changes what it proves. The three checks above
+inclusion all ask whether the signing key signed something, and the holder of that key can
+sign whatever they like, including a rewritten record and a fresh checkpoint to match it.
+A checkpoint fetched from the log is the one statement in the set that the key holder did
+not make. A checkpoint that arrived in the same folder as the receipts was chosen by
+whoever assembled the folder. The same goes for the log's public key: read it from the log
+rather than from a trust root the same party published.
+
 Leave out what you do not have. Each check reports separately, so a receipt with no
 checkpoint still gives you a full answer about its signature.
 
@@ -214,7 +225,33 @@ so forgetting `--chain` gives you exit 0 on a receipt whose chain nobody looked 
 The checker makes no network call at any point. There is no HTTP client inside it, and
 nothing you check is sent anywhere.
 
-## 8. If something goes wrong
+## 8. Comparing checkpoints
+
+One history cannot have two roots over one stretch of it. If you have a checkpoint from
+the log and a checkpoint that came with the records, put them side by side:
+
+```
+./provaneo checkpoints from-the-log.json came-with-the-records.json \
+  --trust-root trust-root.json
+```
+
+```
+from-the-log.json             acme-prod sequence 0 to 7, 8 leaves, signature valid
+came-with-the-records.json    acme-prod sequence 0 to 7, 8 leaves, signature broken
+
+from-the-log.json (ckpt_00000000) and came-with-the-records.json (ckpt_00000000):
+two different roots cover sequence 0 to 7.
+```
+
+The identifiers can be identical, which is why the command names the files. The signature
+column is what decides whether the disagreement means anything: two files neither of which
+the log signed say only that somebody wrote two files.
+
+It also reports any stretch of sequence numbers that no checkpoint covers. That is
+information rather than a fault. A history anchored from some point onward is ordinary,
+and the report tells you where a change would not show.
+
+## 9. If something goes wrong
 
 **Windows says it protected your PC.** The downloads are not code-signed yet. Click More
 info, then Run anyway. Running it from a terminal, as above, does not raise that screen at
@@ -238,7 +275,7 @@ checker that accepted it would be accepting anything.
 **`no trust root; pass --trust-root`.** The signature cannot be checked without the keys.
 The sample trust root is in the archive at `vectors/trust-root.json`.
 
-## 9. Without downloading anything
+## 10. Without downloading anything
 
 [provaneo.com/verify](https://provaneo.com/verify/) takes a receipt in your browser and
 shows you its canonical form and its digest, without sending it anywhere. It stops short
@@ -249,7 +286,7 @@ If your objection is to running a binary rather than to downloading, the `js/` f
 this repository is the same format in JavaScript, with no dependencies: a hundred lines
 you can read before you run them. That one is a download, of the repository.
 
-## 10. Going deeper
+## 11. Going deeper
 
 `SPEC.md` is the specification: every field, the canonical form, how the chain and the
 anchor are built, and how a verifier is expected to behave. It is written so that somebody

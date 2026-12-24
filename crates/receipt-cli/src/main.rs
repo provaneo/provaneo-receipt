@@ -38,6 +38,23 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
+    /// Compare checkpoints for one log, and say whether they can all describe one history.
+    ///
+    /// A checkpoint is the one statement about a tenant's records that the tenant did
+    /// not make. Two of them that disagree mean the records were rewritten after they
+    /// were anchored, or that two histories were anchored under one name. This is the
+    /// check that the holder of the signing key cannot pass by signing again.
+    Checkpoints {
+        /// Two or more checkpoint files. One is accepted and reports only its signature.
+        #[arg(required = true)]
+        checkpoints: Vec<String>,
+        /// The published trust root, which carries the log's key.
+        #[arg(long)]
+        trust_root: Option<String>,
+        /// Machine-readable output.
+        #[arg(long)]
+        json: bool,
+    },
     /// Print the canonical bytes a signature is taken over.
     Canonicalize { receipt: String },
     /// Print the digest of the canonical form.
@@ -94,6 +111,28 @@ fn run() -> Result<ExitCode, String> {
                 print_report(&report);
             }
             Ok(if report.passed() {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::FAILURE
+            })
+        }
+        Command::Checkpoints {
+            checkpoints,
+            trust_root,
+            json,
+        } => {
+            let root = trust_root.as_deref().map(read_trust_root).transpose()?;
+            let held: Vec<anchor::Checkpoint> = checkpoints
+                .iter()
+                .map(|p| read_checkpoint(p))
+                .collect::<Result<_, _>>()?;
+            let report = checkpoint_report(&held, root.as_ref());
+            if json {
+                println!("{}", checkpoints_as_json(&checkpoints, &held, &report));
+            } else {
+                print_checkpoints(&checkpoints, &held, &report);
+            }
+            Ok(if report.conflicts.is_empty() {
                 ExitCode::SUCCESS
             } else {
                 ExitCode::FAILURE
@@ -161,11 +200,158 @@ fn read_segment(path: &str) -> Result<Vec<Receipt>, String> {
         .map_err(|e| format!("{path}: {e}"))
 }
 
+/// What the comparison found: one line a checkpoint, then the disagreements.
+struct CheckpointReport {
+    /// For each checkpoint, in the order given: the word printed for its signature.
+    signatures: Vec<String>,
+    conflicts: Vec<anchor::Conflict>,
+    gaps: Vec<anchor::Gap>,
+}
+
+fn checkpoint_report(
+    held: &[anchor::Checkpoint],
+    trust: Option<&keys::TrustRoot>,
+) -> CheckpointReport {
+    let signatures = held
+        .iter()
+        .map(|c| match trust.and_then(|t| t.log(&c.log)) {
+            // Without the log's key there is nothing to check a checkpoint against, and
+            // a comparison of two unchecked files says only that somebody wrote two files.
+            None => "unchecked".to_string(),
+            Some(entry) => {
+                match keys::verify(
+                    &anchor::signed_body(c),
+                    &c.signature.value,
+                    &entry.public_key,
+                ) {
+                    Ok(()) => "valid".to_string(),
+                    Err(_) => "broken".to_string(),
+                }
+            }
+        })
+        .collect();
+    CheckpointReport {
+        signatures,
+        conflicts: anchor::conflicts(held),
+        gaps: anchor::gaps(held),
+    }
+}
+
+fn print_checkpoints(paths: &[String], held: &[anchor::Checkpoint], report: &CheckpointReport) {
+    // Named by file, not by checkpoint_id. Two files carrying one identifier is the case
+    // this command exists for, and naming both of them `ckpt_00000000` would leave a
+    // reader unable to tell which file to go and look at.
+    let width = paths.iter().map(|p| p.chars().count()).max().unwrap_or(0) + 2;
+    for ((path, c), signature) in paths.iter().zip(held).zip(&report.signatures) {
+        println!(
+            "{:<width$}{} sequence {} to {}, {} leaves, signature {}",
+            path,
+            c.log,
+            verify::group(c.sequence_from),
+            verify::group(c.sequence_to),
+            verify::group(c.tree_size as i64),
+            signature
+        );
+    }
+    println!();
+    for gap in &report.gaps {
+        println!(
+            "No checkpoint covers sequence {} to {}. A change to a receipt in that stretch",
+            verify::group(gap.from),
+            verify::group(gap.to)
+        );
+        println!("would not show here.");
+        println!();
+    }
+    if report.conflicts.is_empty() {
+        println!("These checkpoints can all describe one history.");
+    } else {
+        for conflict in &report.conflicts {
+            for line in wrap(
+                &format!(
+                    "{} and {}: {}.",
+                    named(paths, held, conflict.a),
+                    named(paths, held, conflict.b),
+                    conflict.reason
+                ),
+                74,
+            ) {
+                println!("{line}");
+            }
+        }
+        println!();
+        println!("One history cannot have two roots over one range. Either the records were");
+        println!("changed after they were anchored, or two histories were anchored under one");
+        println!("log name. Which of the two, and who did it, is not something these files say.");
+    }
+    println!();
+    println!("This output states what was checked. It is not a statement that the");
+    println!("recorded action was correct, permitted or compliant.");
+}
+
+/// The file a checkpoint came from, for a message a reader has to act on.
+fn named(paths: &[String], held: &[anchor::Checkpoint], at: usize) -> String {
+    format!("{} ({})", paths[at], held[at].checkpoint_id)
+}
+
+fn checkpoints_as_json(
+    paths: &[String],
+    held: &[anchor::Checkpoint],
+    report: &CheckpointReport,
+) -> String {
+    let rows: Vec<serde_json::Value> = paths
+        .iter()
+        .zip(held)
+        .zip(&report.signatures)
+        .map(|((path, c), signature)| {
+            serde_json::json!({
+                "file": path,
+                "checkpoint_id": c.checkpoint_id,
+                "log": c.log,
+                "root": c.root,
+                "sequence_from": c.sequence_from,
+                "sequence_to": c.sequence_to,
+                "tree_size": c.tree_size,
+                "timestamp": c.timestamp,
+                "signature": signature,
+            })
+        })
+        .collect();
+    let conflicts: Vec<serde_json::Value> = report
+        .conflicts
+        .iter()
+        .map(|c| {
+            serde_json::json!({
+                "a": paths[c.a],
+                "b": paths[c.b],
+                "a_checkpoint_id": held[c.a].checkpoint_id,
+                "b_checkpoint_id": held[c.b].checkpoint_id,
+                "reason": c.reason,
+            })
+        })
+        .collect();
+    let gaps: Vec<serde_json::Value> = report
+        .gaps
+        .iter()
+        .map(|g| serde_json::json!({ "from": g.from, "to": g.to }))
+        .collect();
+    serde_json::to_string_pretty(&serde_json::json!({
+        "checkpoints": rows,
+        "conflicts": conflicts,
+        "uncovered": gaps,
+        "one_history": report.conflicts.is_empty(),
+        "statement": "This output states what was checked. It is not a statement that the recorded action was correct, permitted or compliant.",
+    }))
+    .expect("report serialises")
+}
+
 /// The output format is part of the product. It names what was checked, in the order a
 /// reader cares about, and then says plainly what it did not check.
 fn print_report(report: &verify::Report) {
     const NAME: usize = 13;
-    const VERDICT: usize = 16;
+    // One wider than the longest verdict, so the opening bracket of the first note never
+    // touches the verdict. `not yet anchored` is exactly 16 characters and used to collide.
+    const VERDICT: usize = 17;
     const WIDTH: usize = 86;
     let indent = " ".repeat(NAME + VERDICT);
     println!("{:<NAME$}{}", "receipt_id", report.receipt_id);

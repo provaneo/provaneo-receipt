@@ -65,3 +65,30 @@ test("inclusion is not proved without the checkpoint", async () => {
   const result = await verifyInclusion(read("receipt/example-signed.json"), null, logKey);
   assert.equal(result.state, "not_checked");
 });
+
+// A copy of an anchored receipt with the anchor member taken off is the cheapest way to
+// try to hide a rewrite, so the reader has to catch it. The verdict accuses somebody,
+// which is why the two tests below exist in a pair: the guilty case, and the case where
+// the same shape of file says nothing because its checkpoint cannot be authenticated.
+test("an anchored receipt handed over without its anchor is caught", async () => {
+  const { anchor, ...stripped } = read("receipt/example-signed.json");
+  const result = await verifyInclusion(stripped, read("anchor/checkpoint.json"), logKey);
+  assert.equal(result.verdict, "anchor removed");
+  assert.equal(result.state, "failed");
+});
+
+test("an unauthenticated checkpoint cannot accuse an unanchored receipt", async () => {
+  const { anchor, ...stripped } = read("receipt/example-signed.json");
+  const checkpoint = read("anchor/checkpoint.json");
+
+  // No key for the log: the reader has nothing to check the checkpoint against.
+  const unchecked = await verifyInclusion(stripped, checkpoint, undefined);
+  assert.equal(unchecked.verdict, "not yet anchored");
+  assert.equal(unchecked.state, "not_checked");
+
+  // A file claiming the same range, signed by nobody who holds the log's key.
+  const forged = { ...checkpoint, root: "sha256:" + "11".repeat(32) };
+  const claimed = await verifyInclusion(stripped, forged, logKey);
+  assert.equal(claimed.verdict, "not yet anchored");
+  assert.equal(claimed.state, "not_checked");
+});

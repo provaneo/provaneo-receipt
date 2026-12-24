@@ -150,9 +150,56 @@ export async function rootFromProof(receiptDigest, proof) {
   return "sha256:" + hex(node);
 }
 
+async function checkpointSigned(checkpoint, logKey) {
+  if (!logKey) return false;
+  const { signature, ...signed } = checkpoint;
+  if (!signature || typeof signature.value !== "string") return false;
+  const key = await crypto.subtle.importKey(
+    "jwk",
+    { kty: logKey.kty, crv: logKey.crv, x: logKey.x, y: logKey.y, ext: true },
+    { name: "ECDSA", namedCurve: "P-256" },
+    false,
+    ["verify"],
+  );
+  return crypto.subtle.verify(
+    { name: "ECDSA", hash: "SHA-256" },
+    key,
+    b64(signature.value),
+    new TextEncoder().encode(canonicalize(signed)),
+  );
+}
+
 export async function verifyInclusion(receipt, checkpoint, logKey) {
   const a = receipt.anchor;
-  if (!a) return { state: "not_checked", verdict: "not yet anchored" };
+  if (!a) {
+    // A checkpoint that covers this receipt's position, beside a copy carrying no
+    // anchor, is a copy with its anchor taken off. A receipt the log has covered cannot
+    // stop being covered, so this is a failure and not a receipt awaiting its anchor.
+    if (
+      checkpoint &&
+      typeof receipt.sequence === "number" &&
+      checkpoint.sequence_from <= receipt.sequence &&
+      receipt.sequence <= checkpoint.sequence_to
+    ) {
+      // This verdict accuses somebody, so it is only reached from a checkpoint that has
+      // been authenticated. Sequence numbers run per tenant, so a checkpoint from another
+      // log can cover the same numbers innocently, and anyone can write a file claiming
+      // any range. Where the signature cannot be checked, the weaker true thing is said.
+      if (await checkpointSigned(checkpoint, logKey)) {
+        return {
+          state: "failed",
+          verdict: "anchor removed",
+          note: `checkpoint ${checkpoint.checkpoint_id} covers sequence ${receipt.sequence}`,
+        };
+      }
+      return {
+        state: "not_checked",
+        verdict: "not yet anchored",
+        note: "a checkpoint was supplied claiming to cover this sequence, and its own signature could not be checked",
+      };
+    }
+    return { state: "not_checked", verdict: "not yet anchored" };
+  }
   if (!a.inclusion_proof) return { state: "not_checked", verdict: "no proof" };
   const reached = await rootFromProof(parseDigest(await digest(receipt)), a.inclusion_proof);
   if (reached !== a.inclusion_proof.root) {
@@ -163,20 +210,7 @@ export async function verifyInclusion(receipt, checkpoint, logKey) {
     return { state: "failed", verdict: "not proved", note: "the checkpoint names another root" };
   }
   if (!logKey) return { state: "not_checked", verdict: "root recomputed", note: "no log key" };
-  const { signature, ...signed } = checkpoint;
-  const key = await crypto.subtle.importKey(
-    "jwk",
-    { kty: logKey.kty, crv: logKey.crv, x: logKey.x, y: logKey.y, ext: true },
-    { name: "ECDSA", namedCurve: "P-256" },
-    false,
-    ["verify"],
-  );
-  const ok = await crypto.subtle.verify(
-    { name: "ECDSA", hash: "SHA-256" },
-    key,
-    b64(signature.value),
-    new TextEncoder().encode(canonicalize(signed)),
-  );
+  const ok = await checkpointSigned(checkpoint, logKey);
   return ok
     ? { state: "ok", verdict: "proved", note: `checkpoint ${checkpoint.checkpoint_id}` }
     : { state: "failed", verdict: "not proved", note: "checkpoint signature" };

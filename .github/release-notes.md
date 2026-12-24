@@ -26,6 +26,33 @@ nothing else.
 The same checks run in your browser at https://provaneo.com/verify/, and the JavaScript
 implementation under `js/` needs nothing but Node.
 
-There is no Apple silicon archive yet, because GitHub is not currently giving this
-organisation an arm64 runner to build on. On Apple silicon, and on any other ARM machine,
+On any machine without an archive here, and on any other ARM machine,
 `cargo build --release -p receipt-cli` produces the same checker from the same source.
+
+## What is new in 0.1.8
+
+**`provaneo checkpoints`.** A checkpoint is the one statement about a set of records that
+whoever signed those records did not make. Two checkpoints that disagree mean the records
+were changed after they were anchored, or that two histories were anchored under one name.
+Give the command two or more checkpoint files for one log and it reports two different
+roots over one range, one root claimed for two ranges, and any stretch of sequence numbers
+no checkpoint covers. It names the files rather than the checkpoint identifiers, because
+two files carrying one identifier is the case it exists for. It exits 1 on a conflict.
+
+**`inclusion` can now fail with `anchor removed`.** Where the checkpoint you supply covers
+a receipt's sequence number and the copy of that receipt in front of you carries no anchor,
+that is the finding, not a receipt waiting to be anchored. Taking the anchor off used to be
+the cheapest way to hide a change, and it used to read as `not yet anchored` and pass. The
+JavaScript implementation under `js/` carries the same rule, so the reader in your browser
+and the reader on your command line cannot disagree.
+
+**`not yet anchored` now says what it means.** Where a receipt carries no anchor, the
+output says, in as many words, that nothing above that line would show a change made by
+whoever holds the signing key. That is true of the canonical form, the signature and the
+chain alike: all three are questions about that key.
+
+**Take a checkpoint from the log, not from whoever handed you the receipts.** This is now
+said in the specification, in `README.md` and in `docs/checking-a-receipt.md`, because it
+is the hinge the whole thing turns on. A checkpoint that arrived beside the receipts was
+chosen by whoever assembled them, and a log's key read from a trust root the same party
+published is that party's claim about whose key it is.

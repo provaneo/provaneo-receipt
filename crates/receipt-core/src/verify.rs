@@ -253,8 +253,60 @@ fn inclusion(
     trust: Option<&keys::TrustRoot>,
 ) -> Check {
     let Some(a) = r.anchor() else {
+        // A checkpoint that covers this receipt's position, beside a copy of the receipt
+        // that carries no anchor, is not a receipt waiting to be anchored. The witness
+        // has already covered that position, so an unanchored copy of it is a copy with
+        // its anchor taken off, which is the cheapest way to try to hide a rewrite.
+        //
+        // This verdict accuses somebody, so it is only reached from a checkpoint that has
+        // been authenticated. Sequence numbers run per tenant, so a checkpoint from
+        // another log can cover the same numbers with nobody having done anything wrong,
+        // and anyone can write a file claiming any range. Where the signature cannot be
+        // checked, the weaker true thing is said instead.
+        if let (Some(c), Some(sequence)) = (checkpoint, r.sequence()) {
+            if c.sequence_from <= sequence && sequence <= c.sequence_to {
+                let authentic = trust.and_then(|t| t.log(&c.log)).is_some_and(|entry| {
+                    keys::verify(
+                        &anchor::signed_body(c),
+                        &c.signature.value,
+                        &entry.public_key,
+                    )
+                    .is_ok()
+                });
+                if authentic {
+                    return Check::new("inclusion", State::Failed, "anchor removed")
+                        .note(format!(
+                            "checkpoint {} covers sequence {}, and this copy of that receipt \
+                             carries no anchor member",
+                            c.checkpoint_id,
+                            group(sequence)
+                        ))
+                        .note("a receipt the log has covered cannot stop being covered");
+                }
+                return Check::new("inclusion", State::NotChecked, "not yet anchored")
+                    .note("the receipt carries no anchor member")
+                    .note(format!(
+                        "a checkpoint was supplied claiming to cover sequence {}, and its own \
+                         signature could not be checked against a log in the trust root, so it \
+                         says nothing about this receipt",
+                        group(sequence)
+                    ))
+                    .note(
+                        "until a receipt is anchored, nothing here would show a change made by \
+                         whoever holds the signing key",
+                    );
+            }
+        }
         return Check::new("inclusion", State::NotChecked, "not yet anchored")
-            .note("the receipt carries no anchor member");
+            .note("the receipt carries no anchor member")
+            // Said plainly, because it is the limit of everything above it. The three
+            // checks before this one are questions about the signing key, so whoever
+            // holds that key can rewrite this record, sign it again, and have it pass
+            // all three. Only an anchor brings in a party that cannot be asked twice.
+            .note(
+                "until a receipt is anchored, nothing here would show a change made by \
+                 whoever holds the signing key",
+            );
     };
     let log = a
         .get("log")
@@ -314,12 +366,7 @@ fn inclusion(
                 check.verdict = "not proved".into();
                 return check.note("the checkpoint names a different root");
             }
-            let body = serde_json::json!({
-                "schema": c.schema, "checkpoint_id": c.checkpoint_id, "log": c.log,
-                "root": c.root, "tree_size": c.tree_size, "sequence_from": c.sequence_from,
-                "sequence_to": c.sequence_to, "timestamp": c.timestamp,
-            });
-            let bytes = crate::jcs::canonicalize(&body);
+            let bytes = anchor::signed_body(c);
             let log_key = trust.and_then(|t| t.log(&c.log));
             match log_key {
                 None => check.note(
