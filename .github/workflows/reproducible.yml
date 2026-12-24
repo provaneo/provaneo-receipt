@@ -1,0 +1,98 @@
+# Does the same source produce the same binary twice? Nobody here has ever checked, so
+# this run asks the question rather than answering it. Two separate runners, two
+# different working paths, because the same path twice would hide a build that writes
+# where it was built into what it produces: the recorder found exactly that fault, where
+# a dependency's build script put its own output directory into generated code, and the
+# binary reproduced at the same path and not at a different one.
+#
+# Nothing here fails on a difference. It prints what it finds, so that the fix is chosen
+# from evidence rather than guessed at.
+name: reproducible
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: first
+            path: /home/runner/short
+          - name: second
+            path: /tmp/a/considerably/longer/second/working/path
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: dtolnay/rust-toolchain@stable
+      - run: rustup target add x86_64-unknown-linux-musl
+      - run: sudo apt-get update && sudo apt-get install -y musl-tools
+
+      - name: Build at ${{ matrix.path }}
+        env:
+          CC_x86_64_unknown_linux_musl: musl-gcc
+          CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER: musl-gcc
+        run: |
+          mkdir -p "${{ matrix.path }}"
+          cp -a . "${{ matrix.path }}/"
+          cd "${{ matrix.path }}"
+          echo "runner: $(hostname)"
+          echo "path:   $PWD"
+          rustc --version
+          cargo --version
+          # The same flags the release uses, so this measures the release build rather
+          # than a build of its own.
+          RUSTFLAGS="--remap-path-prefix=$HOME/.cargo=/cargo --remap-path-prefix=$PWD=/src" \
+            cargo build --release --locked -p receipt-cli --target x86_64-unknown-linux-musl
+          bin="target/x86_64-unknown-linux-musl/release/provaneo"
+          sha256sum "$bin"
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          cp "$bin" "$GITHUB_WORKSPACE/out/provaneo-${{ matrix.name }}"
+          rustc --version > "$GITHUB_WORKSPACE/out/toolchain-${{ matrix.name }}.txt"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: build-${{ matrix.name }}
+          path: out/
+
+  compare:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: in
+          merge-multiple: true
+
+      - name: What differs, if anything
+        run: |
+          cd in
+          ls -l
+          echo "--- toolchains ---"
+          cat toolchain-first.txt toolchain-second.txt
+          echo "--- digests ---"
+          sha256sum provaneo-first provaneo-second
+          echo "--- sizes ---"
+          stat -c '%n %s bytes' provaneo-first provaneo-second
+          if cmp -s provaneo-first provaneo-second; then
+            echo "IDENTICAL: the two builds produced the same bytes."
+            exit 0
+          fi
+          echo "DIFFERENT. First differing bytes:"
+          cmp -l provaneo-first provaneo-second | head -20 || true
+          echo "--- how many bytes differ ---"
+          cmp -l provaneo-first provaneo-second | wc -l || true
+          echo "--- do the paths appear in either binary? ---"
+          for p in /home/runner/short /tmp/a/considerably; do
+            for f in provaneo-first provaneo-second; do
+              echo "$f contains $p: $(grep -c -a -- "$p" "$f" || true)"
+            done
+          done
+          # This run reports; it does not judge. Exit 0 on purpose.
+          exit 0
