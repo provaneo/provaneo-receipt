@@ -194,6 +194,22 @@ fn main() {
     bad["signature"]["value"] = json!(B64.encode(raw));
     write_json(out.join("receipt/example-bad-signature.json"), &bad);
 
+    // A receipt that names one tenant and carries a sound signature made by another
+    // tenant's key. Nothing here is forged: the bytes are signed, the key is in the
+    // published trust root, and the cryptography checks out. The fault is that the key
+    // belongs to somebody else, which nothing compared until the verifier learned to.
+    // It carries no anchor, because the point of the vector is the signature alone.
+    let mut other_tenant = bodies[2].clone();
+    other_tenant["tenant_id"] = json!("ten_4b91e7");
+    let sig: Signature = tenant_key.sign(&jcs::canonicalize(&other_tenant));
+    other_tenant["signature"] = json!({
+        "alg": keys::ALG,
+        "key_id": KEY_ID,
+        "value": B64.encode(sig.to_bytes()),
+        "canonicalization": keys::CANONICALIZATION,
+    });
+    write_json(out.join("receipt/example-wrong-tenant.json"), &other_tenant);
+
     // A chain with a receipt removed: the sequence jumps and the link breaks.
     let gapped: Vec<Value> = signed
         .iter()
@@ -411,6 +427,20 @@ fn canonical_vectors(out: &Path) {
                 r#"{"a":1.5,"b":0.1,"c":1e21,"d":1e-7,"e":-0,"f":1e20,"g":1.0}"#,
             )
             .expect("literal"),
+        ),
+        (
+            "unicode-composed",
+            "The same text as NFC: e-acute as one code point, U+00E9.",
+            serde_json::from_str(r#"{"note":"caf\u00e9"}"#).expect("literal"),
+        ),
+        (
+            "unicode-decomposed",
+            "The same text as NFD: e followed by U+0301. No normalisation is performed, so \
+             this is a DIFFERENT record from the composed one: different canonical bytes and \
+             a different digest, and a signature over one does not cover the other. Two \
+             strings that a person cannot tell apart on screen are two records here, which is \
+             the point of normalisation being nobody's business but the recorder's.",
+            serde_json::from_str(r#"{"note":"cafe\u0301"}"#).expect("literal"),
         ),
         (
             "nesting",

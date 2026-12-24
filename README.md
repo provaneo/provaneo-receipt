@@ -144,11 +144,20 @@ were built: from the tag, proving the binary both passes a good receipt and catc
 edited one before packaging it.
 
 The other commands: `canonicalize` prints the bytes a signature is taken over, `digest`
-prints their SHA-256, and `keygen` and `sign` exist for making test data. Exit status is
-0 when no check failed and 1 when one did; a check that could not run, such as the chain
-check on a single receipt, is reported as not checked and does not fail the run. If you
-are scripting this, that distinction matters: forgetting `--chain` gives you exit 0 and a
-`not checked` line, not a failure, so read the verdicts rather than the exit status alone.
+prints their SHA-256, and `keygen` and `sign` exist for making test data. Neither
+`canonicalize` nor `digest` needs a trust root.
+
+`verify` does, and refuses without one, exiting 3 and explaining where to find it. The
+chain and the inclusion proof are optional and report `not checked` when they are absent;
+the signature is not, because without it nothing here says who issued the record, and a
+reader who is told the record passed should not have to notice that the one check that
+names its author never ran.
+
+Otherwise exit status is 0 when no check failed and 1 when one did; a check that could
+not run, such as the chain check on a single receipt, is reported as not checked and does
+not fail the run. If you are scripting this, that distinction matters: forgetting
+`--chain` gives you exit 0 and a `not checked` line, not a failure, so read the verdicts
+rather than the exit status alone.
 `--json` prints the same report for a machine.
 
 ## Running the tests

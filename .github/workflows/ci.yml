@@ -15,11 +15,49 @@ jobs:
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test
 
+      # Two promises the library tests cannot make, because they are about what the
+      # COMMAND does: the exit status and the words a reader sees. Both were faults
+      # where the checker told somebody a record was fine without having established
+      # it, so both are pinned here rather than left to be noticed again.
+      - name: verify refuses without a trust root, and says so usefully
+        shell: bash
+        run: |
+          set +e
+          cargo run -q -p receipt-cli -- verify vectors/receipt/example-signed.json \
+            > refusal.txt 2>&1
+          code=$?
+          set -e
+          cat refusal.txt
+          [ "$code" -eq 3 ] || { echo "expected exit 3, got $code"; exit 1; }
+          grep -q "verify needs a trust root" refusal.txt
+          grep -q "vectors/trust-root.json" refusal.txt
+          grep -q "provaneo-recorder init" refusal.txt
+
+      - name: a key from another tenant is not a valid signature
+        shell: bash
+        run: |
+          set +e
+          cargo run -q -p receipt-cli -- verify vectors/receipt/example-wrong-tenant.json \
+            --trust-root vectors/trust-root.json > tenant.txt 2>&1
+          code=$?
+          set -e
+          cat tenant.txt
+          [ "$code" -eq 1 ] || { echo "expected exit 1, got $code"; exit 1; }
+          grep -q "wrong tenant" tenant.txt
+
   dependencies:
     # What a change brings in with it, read before it is merged rather than after it
     # ships: a new dependency, a version with a known vulnerability, or a licence this
     # project cannot carry. It compares the pull request against its base, so it has
     # nothing to say on a push and does not run on one.
+    #
+    # It reviews what a pull request ADDS, not what is already here: a licence named
+    # below only stops a dependency the change brings in. Watched doing exactly that on
+    # 24 December 2026, before it was relied on — with MIT added to the list and an
+    # MIT-licensed crate added to the manifest, it refused the pull request and named
+    # it, "Cargo.lock » bytes@1.12.2 - License: MIT". It also needs the repository's
+    # dependency graph to be switched on, without which it fails in five seconds saying
+    # so; that was off until KMG enabled it on the same day.
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     permissions:
@@ -30,6 +68,16 @@ jobs:
       - uses: actions/dependency-review-action@v4
         with:
           fail-on-severity: moderate
+          # This project ships a binary under Apache-2.0, so a reciprocal licence in the
+          # dependency tree is not a preference, it is a licence we would be breaking.
+          # The rule existed and nothing enforced it; now a pull request that brings one
+          # in fails here rather than being found after a release.
+          deny-licenses: >-
+            GPL-1.0-or-later, GPL-2.0-or-later, GPL-3.0-or-later,
+            AGPL-1.0-or-later, AGPL-3.0-or-later,
+            LGPL-2.0-or-later, LGPL-2.1-or-later, LGPL-3.0-or-later,
+            MPL-1.1, MPL-2.0, EPL-1.0, EPL-2.0, CDDL-1.0, CDDL-1.1,
+            SSPL-1.0, BUSL-1.1, OSL-3.0, EUPL-1.1, EUPL-1.2
           comment-summary-in-pr: on-failure
 
   javascript:
@@ -40,6 +88,18 @@ jobs:
         with:
           node-version: 22
       - run: node --test js/*.test.mjs
+
+      # trust-root/v1 and checkpoint/v1 are normative and had no published schema, and
+      # receipt/v1's schema was published and checked by nobody. A schema that is never
+      # run against the vectors it describes drifts away from them silently.
+      - name: The published vectors match the published schemas
+        run: |
+          npx --yes ajv-cli@5 validate --spec=draft2020 --all-errors \
+            -s schema/receipt-v1.schema.json -d "vectors/receipt/*.json"
+          npx --yes ajv-cli@5 validate --spec=draft2020 --all-errors \
+            -s schema/trust-root-v1.schema.json -d vectors/trust-root.json
+          npx --yes ajv-cli@5 validate --spec=draft2020 --all-errors \
+            -s schema/checkpoint-v1.schema.json -d vectors/anchor/checkpoint.json
 
   fuzz:
     # A minute a target, and bounded on purpose. This is not a thorough search and is
@@ -105,7 +165,11 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: cargo run --bin make-vectors
-      - run: git diff --exit-code vectors/
+      # `git diff` sees changes to files git already tracks and says nothing about a
+      # file the generator has just invented, so a NEW vector could appear in a run and
+      # leave this job green while the repository did not carry it. Staging first makes
+      # an added file part of the diff.
+      - run: git add -A vectors/ && git diff --cached --exit-code vectors/
       - name: Keep the regenerated vectors when they differ
         # Saying the vectors changed without saying what they changed to leaves the
         # next person to recreate them before they can look. They are small, and a

@@ -26,6 +26,7 @@ enum Command {
     Verify {
         receipt: String,
         /// The published trust root, which carries the signing keys and their epochs.
+        /// Required: verify will not report on a receipt whose signature it cannot check.
         #[arg(long)]
         trust_root: Option<String>,
         /// A chain segment covering this receipt: a JSON array, or one receipt a line.
@@ -95,8 +96,39 @@ fn run() -> Result<ExitCode, String> {
             checkpoint,
             json,
         } => {
+            // Without a trust root the signature line used to read "not checked" and
+            // the command still exited 0. A person reading the output saw the truth; a
+            // script that looked at the exit status was told the receipt had passed.
+            // The chain and the inclusion proof are genuinely optional, and "not
+            // checked" is an honest answer for them. The signature is not optional:
+            // without it nothing here says who issued the record, so verify refuses
+            // rather than returning a verdict it has not earned.
+            let Some(trust_root) = trust_root else {
+                eprintln!(
+                    "provaneo: verify needs a trust root, and will not report on a receipt \
+                     without one.\n\
+                     \n\
+                     A trust root is the published list of signing keys and the periods \
+                     they were valid for.\n\
+                     It is what turns \"this signature checks out\" into \"this record \
+                     came from them\".\n\
+                     \n\
+                     There is one in every release archive, at vectors/trust-root.json, \
+                     for the sample receipts.\n\
+                     For your own records, the recorder writes one when you run \
+                     `provaneo-recorder init`.\n\
+                     \n\
+                     Then: provaneo verify {receipt} --trust-root <file>\n\
+                     \n\
+                     To read a receipt without checking who signed it, `canonicalize` \
+                     prints the bytes a\n\
+                     signature is taken over and `digest` prints their SHA-256. Neither \
+                     needs a trust root."
+                );
+                return Ok(ExitCode::from(3));
+            };
             let r = read_receipt(&receipt)?;
-            let root = trust_root.as_deref().map(read_trust_root).transpose()?;
+            let root = Some(read_trust_root(&trust_root)?);
             let segment = chain.as_deref().map(read_segment).transpose()?;
             let ckpt = checkpoint.as_deref().map(read_checkpoint).transpose()?;
             let report = verify::verify(&verify::Inputs {

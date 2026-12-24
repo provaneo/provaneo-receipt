@@ -77,6 +77,24 @@
     "note": "ECMAScript number formatting, which is what RFC 8785 points at. Note 1e21 and 1e-7, where the form changes to exponential."
   },
   {
+    "canonical": "{\"note\":\"café\"}",
+    "digest": "sha256:a84c174531ab46d58aaeb9c85aed22981d418f25bead412cd282e97f427a0ba1",
+    "input": {
+      "note": "café"
+    },
+    "name": "unicode-composed",
+    "note": "The same text as NFC: e-acute as one code point, U+00E9."
+  },
+  {
+    "canonical": "{\"note\":\"café\"}",
+    "digest": "sha256:a959c3552a14d635acca3d4315e9097d11a2ff9d4ab2185dbfe4e66a90b06ed0",
+    "input": {
+      "note": "café"
+    },
+    "name": "unicode-decomposed",
+    "note": "The same text as NFD: e followed by U+0301. No normalisation is performed, so this is a DIFFERENT record from the composed one: different canonical bytes and a different digest, and a signature over one does not cover the other. Two strings that a person cannot tell apart on screen are two records here, which is the point of normalisation being nobody's business but the recorder's."
+  },
+  {
     "canonical": "{\"empty\":[],\"xs\":[3,1,2,{\"a\":2,\"b\":1}]}",
     "digest": "sha256:57b1800903a557aaaa2b002e52c7202a362dc12eda1bfb68686aa081fefdf238",
     "input": {

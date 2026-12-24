@@ -132,6 +132,31 @@ fn signature(r: &Receipt, trust: Option<&keys::TrustRoot>) -> Check {
         return Check::new("signature", State::Failed, "unknown key")
             .note(format!("the trust root carries no key {key_id}"));
     };
+    // A key_id is <tenant_id>/<epoch>, and until now nothing compared the tenant it
+    // names with the tenant the receipt claims. So a receipt naming one tenant, signed
+    // by another tenant's key that happened to sit in the same trust root, verified as
+    // valid: the cryptography held and the claim did not, which is the worse of the two
+    // to get wrong. The chain check compares tenants across receipts for this reason,
+    // and this follows it.
+    let claimed = r
+        .value
+        .get("tenant_id")
+        .and_then(Value::as_str)
+        .unwrap_or("");
+    let holder = epoch
+        .tenant_id
+        .as_deref()
+        .unwrap_or_else(|| key_id.split('/').next().unwrap_or(""));
+    if claimed != holder {
+        return Check::new("signature", State::Failed, "wrong tenant").note(format!(
+            "the receipt names tenant {}, and key {key_id} belongs to {holder}",
+            if claimed.is_empty() {
+                "nobody"
+            } else {
+                claimed
+            }
+        ));
+    }
     let issued = r
         .value
         .get("issued_at")
