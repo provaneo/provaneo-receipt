@@ -108,21 +108,22 @@ format rather than a convention.
 
 ## Getting the checker
 
-Binaries for Linux and Windows are on the releases page, each archive carrying the
-checker, the specification, the licence and the vectors. There is no macOS download yet,
-because GitHub is not currently giving this organisation a macOS machine to build on. On
-a Mac, and on any other platform:
+Binaries for Linux, Windows and macOS are on the releases page, each archive carrying the
+checker, the specification, the licence and the vectors. All three are x86_64. There is no
+Apple silicon archive, and none for any other ARM machine, because GitHub is not currently
+giving this organisation an arm64 runner to build on. On an ARM machine, Apple silicon
+included, or on any other platform:
 
 ```
 cargo build --release -p receipt-cli
 ```
 
-The binaries are not code-signed yet, so Windows says the publisher is unknown if you
-double-click one and asks you to confirm. Run it from a terminal, as above, and that
-screen does not appear at all. `SHA256SUMS` in the release carries the digest of every
-archive, and `.github/workflows/release.yml` is the whole of how they were built: from the
-tag, proving the binary both passes a good receipt and catches an edited one before
-packaging it.
+The binaries are not code-signed yet, so Windows and macOS say the publisher is unknown
+if you open one by double-clicking, and ask you to confirm. Run it from a terminal, as
+above, and that screen does not appear at all. `SHA256SUMS` in the release carries the
+digest of every archive, and `.github/workflows/release.yml` is the whole of how they
+were built: from the tag, proving the binary both passes a good receipt and catches an
+edited one before packaging it.
 
 The other commands: `canonicalize` prints the bytes a signature is taken over, `digest`
 prints their SHA-256, and `keygen` and `sign` exist for making test data. Exit status is

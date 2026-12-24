@@ -21,11 +21,17 @@ jobs:
           - name: linux-x86_64
             os: ubuntu-latest
             target: x86_64-unknown-linux-gnu
-          # The two macOS legs, aarch64-apple-darwin on macos-latest and
-          # x86_64-apple-darwin on macos-26-intel, were removed rather than forgotten:
-          # this organisation is served no macOS runner, so both sat queued until they
-          # were killed and the publish job waited on them forever. They come back when
-          # there are runners to put them on.
+          - name: macos-x86_64
+            os: macos-26-intel
+            target: x86_64-apple-darwin
+          # There is no aarch64-apple-darwin leg, and its absence was measured rather
+          # than assumed. On 24 December 2026 a probe asked for macos-latest, macos-15,
+          # macos-15-intel and macos-26-intel at once: only macos-26-intel was given a
+          # machine, in four seconds, and the other three sat queued until GitHub killed
+          # them at fifteen minutes. This organisation is served Intel macOS and no
+          # arm64 macOS. The Apple silicon leg comes back when there is a runner to put
+          # it on, and until then README.md says so rather than promising an archive
+          # that is not built.
           - name: windows-x86_64
             os: windows-latest
             target: x86_64-pc-windows-msvc

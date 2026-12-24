@@ -1,9 +1,8 @@
 # Checking a receipt
 
 A record nobody can check is a claim, not evidence. This page walks through checking one
-from start to finish, on Windows or Linux from a download, or on a Mac by building it.
-It assumes you can open a terminal and nothing beyond that: no GitHub account, no
-sign-up, and no account with us.
+from start to finish, on Windows, macOS or Linux. It assumes you can open a terminal and
+nothing beyond that: no GitHub account, no sign-up, and no account with us.
 
 Where this sits: [the recorder](https://github.com/provaneo/provaneo-recorder) writes a
 receipt for each tool call that goes through it,
@@ -37,7 +36,8 @@ version, such as `v0.1.5`:
 | --- | --- |
 | Windows | `provaneo-vX.Y.Z-windows-x86_64.zip` |
 | Linux | `provaneo-vX.Y.Z-linux-x86_64.tar.gz` |
-| Mac | Not published yet. Build it instead: see the end of this section. |
+| Mac, Intel | `provaneo-vX.Y.Z-macos-x86_64.tar.gz` |
+| Mac, Apple silicon (M1 and later) | Not published yet. Build it instead: see the end of this section. |
 
 Each archive holds the checker, the specification, the licence, and a folder of sample
 receipts to check. Nothing else, and nothing that runs on its own.
@@ -47,8 +47,9 @@ that what you downloaded is what was published. On Windows,
 `Get-FileHash .\provaneo-vX.Y.Z-windows-x86_64.zip` prints it; on macOS and Linux,
 `shasum -a 256 <file>`. Compare it with the line in `SHA256SUMS`. This is optional.
 
-On a Mac, build it instead. Install [Rust](https://rustup.rs), then paste these four
-lines:
+On Apple silicon there is no archive yet, because GitHub is not currently giving this
+organisation an arm64 machine to build on. Build it instead: install
+[Rust](https://rustup.rs), then paste these four lines:
 
 ```
 git clone https://github.com/provaneo/provaneo-receipt.git
@@ -64,6 +65,7 @@ them. Skip to section 4.
 
 - **Windows**: right-click the file, choose Extract All, and pick a folder you can find
   again.
+- **macOS**: double-click the file. A folder appears beside it.
 - **Linux**: `tar -xzf provaneo-vX.Y.Z-linux-x86_64.tar.gz`
 
 ## 3. Open a terminal in that folder
@@ -207,6 +209,11 @@ nothing you check is sent anywhere.
 **Windows says it protected your PC.** The downloads are not code-signed yet. Click More
 info, then Run anyway. Running it from a terminal, as above, does not raise that screen at
 all.
+
+**macOS says the developer cannot be verified.** Same cause. Open System Settings, go to
+Privacy & Security, scroll to Security, and click Open Anyway, which appears for about an
+hour after you tried to run it. Or clear the download mark from the terminal with
+`xattr -d com.apple.quarantine ./provaneo` and run it again.
 
 **`command not found` or `not recognized`.** You are not in the folder you unpacked, or
 you left off the `./` at the front on macOS and Linux. `ls` or `dir` should show
