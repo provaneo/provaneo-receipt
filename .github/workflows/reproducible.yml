@@ -109,17 +109,30 @@ jobs:
           echo "bytes differing: $(cmp -l linux-first linux-second | wc -l)"
           exit 1
 
-      - name: Windows, built twice, reported and not yet judged
+      - name: Windows, built twice, reported and not claimed
+        # Measured on 24 December 2026 and it does NOT reproduce: twenty bytes differ,
+        # all of them in the PE header and the debug directory. The four-byte
+        # TimeDateStamp at offset 256 held 1798130889 in one build and 1798130900 in the
+        # other, eleven seconds apart, and the rest is the debug signature. That is the
+        # linker recording when it ran, not anything about the source, and it is not
+        # something this repository can fix from here. So nothing is claimed for the
+        # Windows download, this step reports and does not fail, and
+        # docs/reproducing-a-release.md says the same in as many words.
+        #
+        # MSYS appends .exe to the destination when it copies one, so the names here
+        # carry it even though the build step did not ask for it.
         shell: bash
         run: |
           cd in
-          sha256sum windows-first windows-second
-          if cmp -s windows-first windows-second; then
-            echo "IDENTICAL. Once this has been seen to hold, make this step fail on a"
-            echo "difference as the Linux one does."
+          first=$(ls windows-first* | head -1)
+          second=$(ls windows-second* | head -1)
+          sha256sum "$first" "$second"
+          if cmp -s "$first" "$second"; then
+            echo "IDENTICAL this time. Before claiming it, check it holds repeatedly:"
+            echo "the difference is a timestamp, so two builds in the same second match."
           else
-            echo "DIFFERENT. Nothing is claimed for Windows reproducibility, and"
-            echo "docs/reproducing-a-release.md says so."
-            cmp -l windows-first windows-second | head -10 || true
+            echo "DIFFERENT, as expected and as documented. Bytes differing:"
+            echo "$(cmp -l "$first" "$second" | wc -l)"
+            cmp -l "$first" "$second" | head -6 || true
           fi
           exit 0

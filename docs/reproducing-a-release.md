@@ -7,21 +7,30 @@ page is the method, with the digests to compare against.
 The claim is narrow on purpose, and the limits are stated below rather than left for you
 to discover.
 
-## What is claimed
+## What is claimed, download by download
 
-**The Linux binary.** Built from the tag, with the toolchain pinned in
-`rust-toolchain.toml` and the flags below, it is byte for byte the binary inside
-`provaneo-vX.Y.Z-linux-x86_64.tar.gz`. Where you build it does not matter.
+There are two downloads and the answer is not the same for both. It was measured for
+each rather than stated for the pair.
 
-Every release run builds the source twice more, on two machines at two different
-directories, and fails if those two binaries differ. So the claim is checked as each
+**`provaneo-vX.Y.Z-linux-x86_64.tar.gz` — the binary inside it reproduces.** Built from
+the tag, with the toolchain pinned in `rust-toolchain.toml` and the flags below, it is
+byte for byte the binary in that archive. Where you build it does not matter. Every
+release run builds the same source twice more, on two machines at two different
+directories, and **fails** if those binaries differ, so the claim is checked as each
 release is made rather than when somebody thinks to ask.
 
-## What is not claimed
+**`provaneo-vX.Y.Z-windows-x86_64.zip` — nothing is claimed. It does not reproduce, and
+here is exactly why.** Two builds of one commit, measured on 24 December 2026, differed
+in **twenty bytes**: the four-byte `TimeDateStamp` in the PE header at offset 256 held
+`1798130889` in one and `1798130900` in the other, eleven seconds apart, and the
+remaining sixteen are the debug directory's signature. That is the linker recording when
+it ran. It says nothing about the source and we cannot remove it from here. The
+comparison still runs on every release and reports, so if that ever changes we will see
+it; until then this page claims nothing for the Windows download, and you should not
+read the Linux claim as covering it.
 
-- **Windows.** The same comparison runs for the Windows binary, but it reports and does
-  not yet fail: it has not been watched holding over time, and a claim nobody has tested
-  is not a claim. When it has, this page will say so.
+## Also not claimed
+
 - **Any release before the toolchain was pinned**, which includes v0.1.12 and everything
   earlier. They were built with whatever `stable` meant on the day. One run on
   24 December 2026 upgraded the toolchain *mid-run*, 1.100.1 to 1.101.0, and both halves
@@ -63,8 +72,13 @@ Three parts of that are not decoration:
   that carries its own C library and starts on Alpine as well as on glibc systems.
 - **The two `--remap-path-prefix` flags are part of the digest.** Measured on
   24 December 2026 at one commit: with them the binary is `cad1ba7d…`, without them
-  `30236b6c…`. They keep a builder's home directory and working path out of the binary,
-  and you must pass them to land on our bytes.
+  `30236b6c…`, and with cargo's `trim-paths` instead of them `d16060c3…`. Three methods,
+  three different binaries, all reproducible in themselves. You must pass these flags,
+  exactly as written, to land on ours. They also keep a builder's home directory out of
+  the binary: without them the same build carries seven mentions of `/home/runner`.
+
+  They cannot live in `.cargo/config.toml` where a clone would carry them for you,
+  because they name `$HOME` and `$PWD` and cargo's configuration expands neither.
 
 ## Where to build, and why we do not care
 
