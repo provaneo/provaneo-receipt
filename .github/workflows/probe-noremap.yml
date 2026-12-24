@@ -1,0 +1,71 @@
+# TEMPORARY. Deleted before this branch is merged.
+#
+# The question: is the remapping of paths what buys us a build that does not depend on
+# where it was built, or would the bytes match anyway? The answer decides what
+# docs/reproducing-a-release.md has to require of an outsider. Two different paths, two
+# runners, and NO --remap-path-prefix. It reports and exits 0 whatever it finds.
+name: probe-noremap
+
+on:
+  push:
+    branches: [reproducible-and-licence-audit-1224]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: bare-first,  path: /home/runner/bare }
+          - { name: bare-second, path: /tmp/another/entirely/different/place/to/build }
+    steps:
+      - uses: actions/checkout@v5
+      - run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - name: Build with no remapping at all
+        shell: bash
+        env:
+          CC_x86_64_unknown_linux_musl: musl-gcc
+          CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER: musl-gcc
+        run: |
+          set -euo pipefail
+          mkdir -p "${{ matrix.path }}"
+          cp -a . "${{ matrix.path }}/"
+          cd "${{ matrix.path }}"
+          echo "path: $PWD"
+          cargo build --release --locked -p receipt-cli --target x86_64-unknown-linux-musl
+          bin="target/x86_64-unknown-linux-musl/release/provaneo"
+          sha256sum "$bin"
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          cp "$bin" "$GITHUB_WORKSPACE/out/${{ matrix.name }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: probe-${{ matrix.name }}
+          path: out/
+
+  compare:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: in, merge-multiple: true }
+      - shell: bash
+        run: |
+          cd in
+          sha256sum bare-first bare-second
+          if cmp -s bare-first bare-second; then
+            echo "IDENTICAL without remapping: the path never reaches the binary anyway."
+          else
+            echo "DIFFERENT without remapping: the flags are what makes the build"
+            echo "independent of where it ran, and the document must require them."
+            echo "bytes differing: $(cmp -l bare-first bare-second | wc -l)"
+            for p in /home/runner/bare /tmp/another/entirely; do
+              echo "bare-first contains $p: $(grep -c -a -- "$p" bare-first || true)"
+              echo "bare-second contains $p: $(grep -c -a -- "$p" bare-second || true)"
+            done
+          fi
+          exit 0
