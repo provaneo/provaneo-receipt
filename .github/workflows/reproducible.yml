@@ -11,9 +11,18 @@
 # published digest, not because they are what makes this work. The day a dependency with
 # a build script of that kind arrives, this job is what will notice.
 #
-# The Linux comparison FAILS on a difference. The Windows one reports and does not,
-# because it has not been watched passing yet and a claim nobody has tested is not a
-# claim; it becomes binding when it has.
+# What is compared matters more than how many times it is built. Until v0.1.13 this job
+# compared two rebuilds with EACH OTHER, which it could pass while the published file
+# was never looked at — and did: v0.1.13's rebuilds agreed perfectly and neither matched
+# the binary people downloaded, because the release was built on a different runner
+# image. A check that can pass without touching the thing it is about is not a check.
+#
+# So the rebuild is now compared against the PUBLISHED archive: fetched by tag, verified
+# against the published checksums and signature first, so that a bad download cannot
+# masquerade as a reproducibility failure.
+#
+# On a tag the comparison FAILS on a difference. On a branch there is no release of that
+# source, so it reports against the latest release and says which tag it used.
 name: reproducible
 
 on:
@@ -101,13 +110,72 @@ jobs:
           cd in
           sha256sum linux-first linux-second
           if cmp -s linux-first linux-second; then
-            echo "IDENTICAL: the same source built the same Linux binary at two paths."
+            echo "The two rebuilds agree. On its own this proves nothing about what we"
+            echo "published: see the next step, which is the one that does."
             exit 0
           fi
           echo "DIFFERENT, and that breaks the claim in docs/reproducing-a-release.md."
           cmp -l linux-first linux-second | head -20 || true
           echo "bytes differing: $(cmp -l linux-first linux-second | wc -l)"
           exit 1
+
+      - name: Take the published archive, and check it is ours before comparing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            tag="${{ github.ref_name }}"
+            echo "this run is tag $tag, so the comparison is binding"
+          else
+            tag=$(gh release view --json tagName --jq .tagName)
+            echo "no release exists for this commit, so comparing against the latest"
+            echo "release, $tag, which was built from different source: the result is"
+            echo "reported and not judged."
+          fi
+          echo "tag=$tag" >> "$GITHUB_ENV"
+
+          gh release download "$tag" --dir pub \
+            --pattern '*-linux-x86_64.tar.gz' \
+            --pattern 'SHA256SUMS' --pattern 'SHA256SUMS.sigstore.json'
+          cd pub
+          # A corrupted download would otherwise read as a reproducibility failure, so
+          # the archive is checked against the published checksums, and the checksums
+          # against the published signature, before anything is compared.
+          grep -- '-linux-x86_64.tar.gz' SHA256SUMS | sha256sum -c -
+          if [ -f SHA256SUMS.sigstore.json ]; then
+            pip install --quiet sigstore
+            sigstore verify identity SHA256SUMS \
+              --bundle SHA256SUMS.sigstore.json \
+              --cert-identity "https://github.com/${{ github.repository }}/.github/workflows/release.yml@refs/tags/$tag" \
+              --cert-oidc-issuer "https://token.actions.githubusercontent.com"
+          else
+            echo "$tag predates signed checksums; the archive matched them all the same."
+          fi
+          tar -xzf ./*-linux-x86_64.tar.gz
+
+      - name: The rebuild must match what people actually downloaded
+        shell: bash
+        run: |
+          set -euo pipefail
+          published=$(find pub -name provaneo -type f | head -1)
+          echo "published ($tag):"
+          sha256sum "$published"
+          echo "rebuilt here:"
+          sha256sum in/linux-first
+          if cmp -s "$published" in/linux-first; then
+            echo "IDENTICAL: the published Linux binary rebuilds byte for byte."
+            exit 0
+          fi
+          echo "bytes differing: $(cmp -l "$published" in/linux-first | wc -l)"
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            echo "DIFFERENT. The claim in docs/reproducing-a-release.md does not hold"
+            echo "for this release. Take the claim out rather than explaining this away."
+            exit 1
+          fi
+          echo "Different, and expected: $tag was built from other source. Reported only."
+          exit 0
 
       - name: Windows, built twice, reported and not claimed
         # Measured on 24 December 2026 and it does NOT reproduce: twenty bytes differ,

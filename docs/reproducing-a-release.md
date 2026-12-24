@@ -16,8 +16,11 @@ each rather than stated for the pair.
 the tag, with the toolchain pinned in `rust-toolchain.toml` and the flags below, it is
 byte for byte the binary in that archive. Where you build it does not matter. Every
 release run builds the same source twice more, on two machines at two different
-directories, and **fails** if those binaries differ, so the claim is checked as each
-release is made rather than when somebody thinks to ask.
+directories, **fetches the archive it has just published, checks it against the
+published checksums and signature, and fails if the rebuilt binary differs from the one
+inside it**. So the check can only pass by proving the sentence above, rather than by
+two rebuilds agreeing with each other while the published file goes unexamined — which
+is precisely what happened for v0.1.13.
 
 **`provaneo-vX.Y.Z-windows-x86_64.zip` — nothing is claimed. It does not reproduce, and
 here is exactly why.** Two builds of one commit, measured on 24 December 2026, differed

@@ -378,11 +378,14 @@ jobs:
   # On a tag it tests that tag. On a manual run from a branch, where nothing was
   # published, it tests the latest release instead, which is how the wiring gets
   # exercised without making a release.
-  # Every release is compared as it is made, rather than when somebody thinks to ask.
-  # It builds the same source twice more, on two runners at two different paths, and
-  # fails if the Linux binaries differ.
+  # Every release is compared against ITSELF as it is made, rather than when somebody
+  # thinks to ask. It builds the same source twice more, on two runners at two different
+  # paths, and compares the result with the archive this run has just published. That is
+  # why it waits for publish: before that there is nothing published to compare with,
+  # and comparing the two rebuilds with each other is what let v0.1.13 go green while
+  # the file people download was never looked at.
   reproducible:
-    needs: build
+    needs: publish
     uses: ./.github/workflows/reproducible.yml
     permissions:
       contents: read
