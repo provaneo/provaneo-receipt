@@ -227,22 +227,42 @@ jobs:
           [ -z "$missing" ] || {
             echo "refusing to publish without:$missing"; exit 1; }
 
+      # Syft is downloaded and run explicitly rather than through the wrapper action,
+      # because the wrapper quietly ignored the name and version it was given: v0.1.11
+      # shipped a parts list called "." for that reason.
+      - uses: anchore/sbom-action/download-syft@v0
+
       - name: Bill of materials
         # What is inside the binary, named and versioned, so somebody who hears about a
         # flaw in a crate can answer "is it in here" from the release page rather than
-        # by reading our lock file. Taken from the source tree at this tag, which is
-        # what the archives were built from. It is generated before the checksums on
-        # purpose: it is named provaneo-*, so SHA256SUMS covers it and the signature
-        # over SHA256SUMS reaches it too.
-        uses: anchore/sbom-action@v0
-        with:
-          path: .
-          source-name: provaneo
-          source-version: ${{ github.ref_name }}
-          format: spdx-json
-          output-file: dist/provaneo-${{ github.ref_name }}-sbom.spdx.json
-          upload-artifact: false
-          upload-release-assets: false
+        # by reading our lock file. It reads the LOCK FILE, not the directory: scanning
+        # the directory listed actions/checkout and the other build tooling as though
+        # they were ingredients of the binary, which they are not. It is generated
+        # before the checksums on purpose: it is named provaneo-*, so SHA256SUMS covers
+        # it and the signature over SHA256SUMS reaches it too.
+        run: |
+          syft scan file:Cargo.lock \
+            --source-name provaneo \
+            --source-version "${{ github.ref_name }}" \
+            -o "spdx-json=dist/provaneo-${{ github.ref_name }}-sbom.spdx.json"
+
+      - name: The parts list must describe the binary
+        # v0.1.11's parts list was wrong and the run was green, which is the whole
+        # argument for this step. A component whose name holds a slash came from
+        # somewhere other than the lock file: actions/checkout, a workflow path. The
+        # name is checked too, since a document called "." describes nothing.
+        shell: bash
+        run: |
+          doc="dist/provaneo-${{ github.ref_name }}-sbom.spdx.json"
+          name=$(jq -r .name "$doc")
+          [ "$name" = "provaneo" ] || {
+            echo "the parts list is named \"$name\", not provaneo"; exit 1; }
+          outside=$(jq -r '.packages[].name' "$doc" | grep -E '/' || true)
+          [ -z "$outside" ] || {
+            echo "these are not in the lock file:"; echo "$outside"; exit 1; }
+          jq -r '.packages[].name' "$doc" | grep -qx receipt-cli || {
+            echo "the parts list does not name receipt-cli"; exit 1; }
+          echo "$name: $(jq '.packages|length' "$doc") components, all from the lock file"
 
       - name: Checksums
         working-directory: dist
