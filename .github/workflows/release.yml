@@ -84,6 +84,16 @@ jobs:
       - name: Add the target
         run: rustup target add ${{ matrix.target }}
 
+      # Before anything is built for release: the licence reader's own test, then the
+      # reader. A dependency this product cannot ship should stop the release rather
+      # than be found in it afterwards.
+      - name: Every dependency must be one we can ship
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          python3 .github/dependency-review.py --selftest
+          python3 .github/dependency-review.py
+
       # musl-gcc links against musl instead of the runner's glibc. The recorder installs
       # it on the same line for the same reason.
       - name: A C library the binary can carry with it
@@ -271,6 +281,15 @@ jobs:
             --source-version "${{ github.ref_name }}" \
             -o "spdx-json=dist/provaneo-${{ github.ref_name }}-sbom.spdx.json"
 
+      - name: Give the parts list its licences
+        # Syft reads Cargo.lock, which carries no licence, so every entry arrived as
+        # NOASSERTION and v0.1.12 shipped a parts list that said nothing about what may
+        # be done with what is in it. The locked metadata does carry the declared
+        # licence, so it is joined in here.
+        run: |
+          python3 .github/sbom-licences.py \
+            "dist/provaneo-${{ github.ref_name }}-sbom.spdx.json"
+
       - name: The parts list must describe the binary
         # v0.1.11's parts list was wrong and the run was green, which is the whole
         # argument for this step. A component whose name holds a slash came from
@@ -287,6 +306,17 @@ jobs:
             echo "these are not in the lock file:"; echo "$outside"; exit 1; }
           jq -r '.packages[].name' "$doc" | grep -qx receipt-cli || {
             echo "the parts list does not name receipt-cli"; exit 1; }
+          # And it must say what may be done with each part, not only name it. A
+          # handful without a declared licence is possible and would be named above by
+          # the step that fills them in; a document where most of them are unknown is
+          # the fault v0.1.12 shipped, and it stops the release.
+          total=$(jq '.packages | length' "$doc")
+          unknown=$(jq '[.packages[] | select(.licenseConcluded == "NOASSERTION" or
+                        .licenseConcluded == null)] | length' "$doc")
+          echo "$unknown of $total packages carry no licence"
+          [ "$unknown" -le 3 ] || {
+            echo "a parts list that cannot say what may be done with its contents is"
+            echo "half a parts list; refusing to publish it"; exit 1; }
           echo "$name: $(jq '.packages|length' "$doc") components, all from the lock file"
 
       - name: Checksums

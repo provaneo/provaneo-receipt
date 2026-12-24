@@ -21,9 +21,8 @@ jobs:
       - name: The licence reader answers its own cases
         run: python3 .github/dependency-review.py --selftest
 
-      # Reporting only on this run: the list was decided from ten terms and this prints
-      # what the tree actually carries, so that keeping or dropping the last three is a
-      # finding rather than a guess. It judges nothing and cannot fail.
+      # Printed every run beside the review, because the list only means something if
+      # somebody can see what it is being applied to. It judges nothing itself.
       - name: What licences are in the tree
         run: |
           cargo metadata --format-version 1 --locked > /tmp/meta.json
@@ -40,6 +39,12 @@ jobs:
               print(f"{count:4}  {expression}")
           print(f"{sum(seen.values())} dependencies, {len(seen)} distinct expressions")
           PY
+
+      # The audit of the house, where GitHub's dependency review is the guard on the
+      # door: that one inspects what a change adds, this one reads the whole locked
+      # graph every time. Both are wanted.
+      - name: Every dependency must be one we can ship
+        run: python3 .github/dependency-review.py
 
       # Two promises the library tests cannot make, because they are about what the
       # COMMAND does: the exit status and the words a reader sees. Both were faults
