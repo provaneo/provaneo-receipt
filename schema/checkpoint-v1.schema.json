@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://provaneo.com/schema/checkpoint-v1.schema.json",
+  "title": "checkpoint/v1",
+  "description": "A log's signed statement about a range of records: the one statement about a tenant's records that the tenant did not make. Two checkpoints for one log that disagree mean the records were rewritten after they were anchored, or that two histories were anchored under one name.",
+  "type": "object",
+  "required": [
+    "schema",
+    "checkpoint_id",
+    "log",
+    "root",
+    "tree_size",
+    "sequence_from",
+    "sequence_to",
+    "timestamp",
+    "signature"
+  ],
+  "additionalProperties": true,
+  "properties": {
+    "schema": { "const": "checkpoint/v1" },
+    "checkpoint_id": { "type": "string", "minLength": 1 },
+    "log": {
+      "type": "string",
+      "description": "The log that issued it, which must name an entry in the trust root for the signature to be checkable.",
+      "minLength": 1
+    },
+    "root": { "$ref": "#/$defs/digest" },
+    "tree_size": { "type": "integer", "minimum": 1 },
+    "sequence_from": { "type": "integer", "minimum": 0 },
+    "sequence_to": { "type": "integer", "minimum": 0 },
+    "timestamp": { "$ref": "#/$defs/instant" },
+    "signature": {
+      "type": "object",
+      "description": "Over the canonical form of the checkpoint without this member, as for a receipt.",
+      "required": ["alg", "key_id", "value"],
+      "additionalProperties": true,
+      "properties": {
+        "alg": { "const": "ecdsa-p256-sha256" },
+        "key_id": { "type": "string", "minLength": 1 },
+        "value": {
+          "type": "string",
+          "description": "Base64 of the raw sixty-four byte r||s pair. DER is not accepted.",
+          "pattern": "^[A-Za-z0-9+/]+={0,2}$"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "digest": {
+      "type": "string",
+      "description": "SHA-256, written sha256: and 64 lower-case hex characters.",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "instant": {
+      "type": "string",
+      "description": "RFC 3339 in UTC, ending in Z.",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+    }
+  }
+}

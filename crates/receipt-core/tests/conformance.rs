@@ -296,3 +296,48 @@ fn a_key_belonging_to_another_tenant_does_not_make_a_receipt_valid() {
         report.checks[1].notes
     );
 }
+
+#[test]
+fn composed_and_decomposed_text_are_different_records() {
+    // The specification makes no-normalisation normative, and until now the vectors did
+    // not carry the one case that proves an implementation honours it. These two strings
+    // are the same word to a reader and to most text editors; they are different records
+    // here, and an implementation that quietly normalises would make them one.
+    let cases: Vec<Value> =
+        serde_json::from_str(&vectors("canonical/vectors.json")).expect("cases");
+    let case = |name: &str| {
+        cases
+            .iter()
+            .find(|c| c["name"] == name)
+            .unwrap_or_else(|| panic!("{name} is missing from the canonical vectors"))
+            .clone()
+    };
+    let nfc = case("unicode-composed");
+    let nfd = case("unicode-decomposed");
+
+    assert_ne!(
+        nfc["canonical"], nfd["canonical"],
+        "composed and decomposed text must not share a canonical form"
+    );
+    assert_ne!(
+        nfc["digest"], nfd["digest"],
+        "composed and decomposed text must not share a digest"
+    );
+
+    // And both are stable: canonicalising each again gives exactly what was published.
+    for c in [&nfc, &nfd] {
+        let produced = jcs::canonicalize(&c["input"]);
+        assert_eq!(
+            String::from_utf8(produced.clone()).expect("UTF-8"),
+            c["canonical"].as_str().expect("canonical"),
+            "{}",
+            c["name"]
+        );
+        assert_eq!(
+            digest::prefixed(&digest::sha256(&produced)),
+            c["digest"].as_str().expect("digest"),
+            "{}",
+            c["name"]
+        );
+    }
+}

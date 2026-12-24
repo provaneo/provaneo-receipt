@@ -245,8 +245,12 @@ verifier that has the proof but not the checkpoint says so rather than claiming 
 ## 8. Trust root
 
 The trust root is the one document a verifier needs, and the only thing it ever fetches.
-It is a signed, cacheable JSON document naming the signing keys with their epochs and the
-logs in use.
+It is a cacheable JSON document naming the signing keys with their epochs and the logs in
+use. It carries no signature of its own, and nothing in this specification produces or
+checks one: a trust root is trusted because of where it was obtained, not because of
+anything inside it. Obtaining it over a channel you trust is therefore the whole of its
+security, and a verifier that fetches it from somewhere an attacker chose has already
+lost, whatever the receipts say.
 
 ```json
 {
@@ -267,6 +271,11 @@ logs in use.
   ]
 }
 ```
+
+A JSON Schema is published at `schema/trust-root-v1.schema.json`, and one for the
+checkpoint of section 7 at `schema/checkpoint-v1.schema.json`. The published vectors are
+validated against all three schemas in this repository's test suite, so a schema cannot
+drift away from the documents it describes without something failing.
 
 Public keys are JWKs, with `x` and `y` base64url without padding, as in RFC 7518.
 Validity windows are half-open: `not_before` inclusive, `not_after` exclusive. Every
@@ -320,9 +329,10 @@ migration. There is no deprecation by silence.
 ## 11. Conformance
 
 An implementation conforms when it reproduces the published vectors in
-`vectors/`, which cover canonicalisation edge cases, Unicode, number formatting,
-signature verification, chain linkage, a chain with a gap, a chain edited after issue, and
-inclusion against a signed checkpoint. The vectors carry a published test key on purpose,
+`vectors/`, which cover canonicalisation edge cases, Unicode including the same text
+composed and decomposed, number formatting, signature verification, a signature made with
+a key belonging to another tenant, chain linkage, a chain with a gap, a chain edited after
+issue, and inclusion against a signed checkpoint. The vectors carry a published test key on purpose,
 so that a third party can verify without being given anything.
 
 Two implementations are published here, one in Rust and one in JavaScript, and both run

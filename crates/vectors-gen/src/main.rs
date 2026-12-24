@@ -429,6 +429,20 @@ fn canonical_vectors(out: &Path) {
             .expect("literal"),
         ),
         (
+            "unicode-composed",
+            "The same text as NFC: e-acute as one code point, U+00E9.",
+            serde_json::from_str(r#"{"note":"caf\u00e9"}"#).expect("literal"),
+        ),
+        (
+            "unicode-decomposed",
+            "The same text as NFD: e followed by U+0301. No normalisation is performed, so \
+             this is a DIFFERENT record from the composed one: different canonical bytes and \
+             a different digest, and a signature over one does not cover the other. Two \
+             strings that a person cannot tell apart on screen are two records here, which is \
+             the point of normalisation being nobody's business but the recorder's.",
+            serde_json::from_str(r#"{"note":"cafe\u0301"}"#).expect("literal"),
+        ),
+        (
             "nesting",
             "Arrays keep their order. Only object members are sorted.",
             json!({"xs": [3, 1, 2, {"b": 1, "a": 2}], "empty": []}),

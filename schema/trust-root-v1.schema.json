@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://provaneo.com/schema/trust-root-v1.schema.json",
+  "title": "trust-root/v1",
+  "description": "The published list of signing keys and their epochs, and of the transparency logs in use. The one document a verifier needs, and the only thing it ever fetches. It is not itself signed: it is trusted because of where it was obtained, not because of anything inside it.",
+  "type": "object",
+  "required": ["schema", "issued_at"],
+  "additionalProperties": true,
+  "properties": {
+    "schema": { "const": "trust-root/v1" },
+    "issued_at": { "$ref": "#/$defs/instant" },
+    "keys": {
+      "type": "array",
+      "description": "Signing key epochs. A key is identified by the whole key_id, and tenant_id says which tenant it belongs to, so that a receipt cannot be verified against a key issued to somebody else.",
+      "items": {
+        "type": "object",
+        "required": ["key_id", "alg", "not_before", "not_after", "public_key"],
+        "additionalProperties": true,
+        "properties": {
+          "key_id": {
+            "type": "string",
+            "description": "<tenant_id>/<epoch>.",
+            "minLength": 1
+          },
+          "tenant_id": { "type": "string", "minLength": 1 },
+          "alg": { "const": "ecdsa-p256-sha256" },
+          "not_before": { "$ref": "#/$defs/instant" },
+          "not_after": { "$ref": "#/$defs/instant" },
+          "public_key": { "$ref": "#/$defs/jwk" }
+        }
+      }
+    },
+    "logs": {
+      "type": "array",
+      "description": "Transparency logs whose checkpoints a verifier will accept. Adding a log is a trust root entry rather than a format change.",
+      "items": {
+        "type": "object",
+        "required": ["log", "alg", "public_key"],
+        "additionalProperties": true,
+        "properties": {
+          "log": { "type": "string", "minLength": 1 },
+          "origin": { "type": "string" },
+          "alg": { "const": "ecdsa-p256-sha256" },
+          "public_key": { "$ref": "#/$defs/jwk" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "instant": {
+      "type": "string",
+      "description": "RFC 3339 in UTC, ending in Z. Validity windows are half-open: not_before inclusive, not_after exclusive.",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+    },
+    "jwk": {
+      "type": "object",
+      "description": "A public key as a JWK, with x and y base64url without padding, as in RFC 7518.",
+      "required": ["kty", "crv", "x", "y"],
+      "additionalProperties": true,
+      "properties": {
+        "kty": { "const": "EC" },
+        "crv": { "const": "P-256" },
+        "x": { "$ref": "#/$defs/base64url" },
+        "y": { "$ref": "#/$defs/base64url" }
+      }
+    },
+    "base64url": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]+$"
+    }
+  }
+}
