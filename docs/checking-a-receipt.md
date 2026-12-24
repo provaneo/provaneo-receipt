@@ -37,7 +37,7 @@ version, such as `v0.1.5`:
 | Windows | `provaneo-vX.Y.Z-windows-x86_64.zip` |
 | Linux | `provaneo-vX.Y.Z-linux-x86_64.tar.gz` |
 | Mac, Intel | `provaneo-vX.Y.Z-macos-x86_64.tar.gz` |
-| Mac, Apple silicon (M1 and later) | Not published yet. Build it instead: see the end of this section. |
+| Mac, Apple silicon (M1 and later) | `provaneo-vX.Y.Z-macos-arm64.tar.gz` |
 
 Each archive holds the checker, the specification, the licence, and a folder of sample
 receipts to check. Nothing else, and nothing that runs on its own.
@@ -47,15 +47,19 @@ that what you downloaded is what was published. On Windows,
 `Get-FileHash .\provaneo-vX.Y.Z-windows-x86_64.zip` prints it; on macOS and Linux,
 `shasum -a 256 <file>`. Compare it with the line in `SHA256SUMS`. This is optional.
 
-On Apple silicon there is no archive yet, because GitHub is not currently giving this
-organisation an arm64 machine to build on.
+One caveat on the Apple silicon archive. It is built on an Intel machine, because GitHub
+is not currently giving this organisation an Apple silicon machine, and it is the one
+archive that is not run before release: every other one is made to check a good receipt
+and reject an edited one before it is packaged, and that cannot be done to a binary the
+building machine cannot execute. It should work. If it does not start, you have two ways
+on, and the second always works.
 
-The Intel archive above will usually run on Apple silicon through Rosetta, macOS's
-compatibility layer for Intel software, which macOS offers to install the first time one
-is opened. We have no Apple silicon machine to test that on, so the build below is the
-route we can stand behind.
+The first is the Intel archive, which will usually run on Apple silicon through Rosetta,
+macOS's compatibility layer for Intel software, which macOS offers to install the first
+time one is opened. We have no Apple silicon machine to test that on either.
 
-Build it instead: install [Rust](https://rustup.rs), then paste these four lines:
+The second is to build from source, which settles it: install [Rust](https://rustup.rs),
+then paste these four lines:
 
 ```
 git clone https://github.com/provaneo/provaneo-receipt.git

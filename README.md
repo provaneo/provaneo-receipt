@@ -109,10 +109,11 @@ format rather than a convention.
 ## Getting the checker
 
 Binaries for Linux, Windows and macOS are on the releases page, each archive carrying the
-checker, the specification, the licence and the vectors. All three are x86_64. There is no
-Apple silicon archive, and none for any other ARM machine, because GitHub is not currently
-giving this organisation an arm64 runner to build on. On an ARM machine, Apple silicon
-included, or on any other platform:
+checker, the specification, the licence and the vectors: Linux x86_64, Windows x86_64,
+macOS Intel, and macOS Apple silicon. The Apple silicon one is cross-built on an Intel
+machine, because GitHub is not currently giving this organisation an arm64 runner, which
+makes it the one archive not run against the vectors before it was packaged. On an ARM
+machine that is not a Mac, or on any other platform:
 
 ```
 cargo build --release -p receipt-cli

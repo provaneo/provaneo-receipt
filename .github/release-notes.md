@@ -1,5 +1,8 @@
-The checker for `receipt/v1`, built from this tag for Linux, Windows and Intel macOS.
-All three archives are x86_64.
+The checker for `receipt/v1`, built from this tag for Linux, Windows and macOS.
+
+The Apple silicon archive is cross-built on an Intel machine and is the one archive not
+exercised before packaging, because no Apple silicon runner is available to this
+organisation. If it fails to start, build from source: the commands are in `README.md`.
 
 Each archive carries the binary, the specification, the licence and the conformance
 vectors, so the first thing you can do after unpacking is check a receipt:
