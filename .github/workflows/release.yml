@@ -314,7 +314,7 @@ jobs:
           unknown=$(jq '[.packages[] | select(.licenseConcluded == "NOASSERTION" or
                         .licenseConcluded == null)] | length' "$doc")
           echo "$unknown of $total packages carry no licence"
-          [ "$unknown" -le 3 ] || {
+          [ "$unknown" -eq 0 ] || {
             echo "a parts list that cannot say what may be done with its contents is"
             echo "half a parts list; refusing to publish it"; exit 1; }
           echo "$name: $(jq '.packages|length' "$doc") components, all from the lock file"

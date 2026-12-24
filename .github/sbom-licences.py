@@ -39,12 +39,22 @@ def main() -> int:
         for package in metadata["packages"]
     }
 
+    # The document also describes the thing it is a parts list OF, which no dependency
+    # entry covers. That is this product, and its licence is the one the binary ships
+    # under, taken from the crate that becomes the binary rather than written in here.
+    ours = next(
+        (p.get("license") for p in metadata["packages"] if p["name"] == "receipt-cli"),
+        None,
+    )
+
     document = json.load(open(document_path, encoding="utf-8"))
     filled = unknown = already = 0
     still_unknown = []
 
     for package in document.get("packages", []):
         licence = declared.get((package.get("name"), package.get("versionInfo")))
+        if licence is None and package.get("name") == "provaneo":
+            licence = ours
         if package.get("licenseDeclared") not in NOT_STATED:
             already += 1
             continue
