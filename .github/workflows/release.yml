@@ -37,7 +37,12 @@ jobs:
           # and no name resolution, so a static build loses nothing. The archive keeps
           # its name: a reader should not have to know which C library their system has.
           - name: linux-x86_64
-            os: ubuntu-latest
+            # Pinned, and part of the reproducibility claim rather than a tidying.
+            # v0.1.13 published a binary built on ubuntu-latest, which had become
+            # ubuntu-26.04, while the comparison ran on ubuntu-24.04: the two rebuilds
+            # matched each other and neither matched the release. A floating image is a
+            # floating toolchain by another route.
+            os: ubuntu-24.04
             target: x86_64-unknown-linux-musl
           # THERE IS NO macOS LEG IN THIS RELEASE, and the reason is machines rather
           # than code. On 24 December 2026 the v0.1.8 release asked for macos-26-intel
@@ -64,7 +69,7 @@ jobs:
           # release carrying Mac archives. Do not point them at a later tag without
           # checking what it actually published.
           - name: windows-x86_64
-            os: windows-latest
+            os: windows-2025
             target: x86_64-pc-windows-msvc
     steps:
       - uses: actions/checkout@v5
