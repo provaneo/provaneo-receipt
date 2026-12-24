@@ -50,6 +50,14 @@ jobs:
     # ships: a new dependency, a version with a known vulnerability, or a licence this
     # project cannot carry. It compares the pull request against its base, so it has
     # nothing to say on a push and does not run on one.
+    #
+    # IT DOES NOT WORK YET, and that is recorded here rather than left to be discovered.
+    # On 24 December 2026, the first pull request to use it failed in five seconds with
+    # "Dependency review is not supported on this repository. Please ensure that
+    # Dependency graph is enabled". The graph is off for this repository and the REST
+    # API will not turn it on, so it needs a person in Settings, Advanced Security,
+    # Dependency graph. Until then the deny-licenses list below enforces NOTHING. Do not
+    # read its presence as a rule that is being applied.
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     permissions:

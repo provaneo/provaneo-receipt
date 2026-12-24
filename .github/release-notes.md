@@ -33,6 +33,38 @@ implementation under `js/` needs nothing but Node.
 On any machine without an archive here, a Mac included, and on any ARM machine,
 `cargo build --release -p receipt-cli` produces the same checker from the same source.
 
+## What is new in 0.1.12
+
+**`verify` now refuses to run without `--trust-root`, and exits 3.** Before this, leaving
+it out printed `signature  not checked` and exited **0**: a person reading the output saw
+the truth, and a script reading the exit status was told the receipt had passed. If you
+are scripting `provaneo verify` without a trust root, you will now get a non-zero exit
+where you used to get zero. That is the point of the change rather than a side effect of
+it. The chain and the inclusion proof are genuinely optional and still report `not
+checked` without failing; the signature is not optional, because without it nothing here
+says who issued the record. `canonicalize` and `digest` still need no trust root.
+
+**A key is now bound to the tenant it names.** A `key_id` is `<tenant_id>/<epoch>`, and
+nothing compared the tenant inside it with the tenant the receipt claims, so a receipt
+naming one tenant and signed with another tenant's key from the same trust root verified
+as `valid`. It now reports `wrong tenant` on its own line, naming both, because the
+signature really is sound and the fault is whose key it is.
+
+**The vectors prove that no normalisation is performed.** The same word composed and
+decomposed is now a published pair: different canonical bytes, different digests, both
+stable. An implementation that quietly normalises fails on it.
+
+**`trust-root/v1` and `checkpoint/v1` have published schemas**, and every published vector
+is validated against all three schemas on every change. `receipt-v1.schema.json` had been
+published and validated by nothing until now. The specification is also corrected where it
+called the trust root a signed document: it carries no signature, and where you obtained
+it is the whole of its security.
+
+**A licence rule is in the workflow and does not apply yet.** Dependency review is
+configured to refuse copyleft licences, but it cannot run until the dependency graph is
+switched on for this repository, which is a settings change. The workflow says so in as
+many words, so that nobody reads the rule as enforcement it is not.
+
 ## What is new in 0.1.11
 
 **`SHA256SUMS` is signed.** A fingerprint proves a download is intact; it does not say we
