@@ -10,6 +10,11 @@
 name: reproducible
 
 on:
+  # workflow_dispatch cannot reach a workflow that is not yet on the default branch, so
+  # the investigation triggers on pushes to its own branch. This goes when the shape is
+  # settled.
+  push:
+    branches: [reproducible-and-licence-audit-1224]
   workflow_dispatch:
 
 permissions:
