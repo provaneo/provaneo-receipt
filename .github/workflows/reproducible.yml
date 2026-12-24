@@ -129,14 +129,15 @@ jobs:
             tag="${{ github.ref_name }}"
             echo "this run is tag $tag, so the comparison is binding"
           else
-            tag=$(gh release view --json tagName --jq .tagName)
+            tag=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)
             echo "no release exists for this commit, so comparing against the latest"
             echo "release, $tag, which was built from different source: the result is"
             echo "reported and not judged."
           fi
           echo "tag=$tag" >> "$GITHUB_ENV"
 
-          gh release download "$tag" --dir pub \
+          # This job has no checkout of its own, so gh is told which repository to ask.
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir pub \
             --pattern '*-linux-x86_64.tar.gz' \
             --pattern 'SHA256SUMS' --pattern 'SHA256SUMS.sigstore.json'
           cd pub
