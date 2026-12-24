@@ -238,6 +238,11 @@ rather than from a trust root the same party published.
 Leave out what you do not have. Each check reports separately, so a receipt with no
 checkpoint still gives you a full answer about its signature.
 
+`--trust-root` is the exception: leave it out and the command refuses to run at all,
+exiting 3 and telling you where to find one. The chain and the inclusion proof are things
+a receipt may honestly not have with it. The signature is not, and a verdict on a record
+whose author was never checked is not worth printing.
+
 If you are calling this from a script, read the verdicts rather than the exit status
 alone. A check that could not run is reported as `not checked` and does not fail the run,
 so forgetting `--chain` gives you exit 0 on a receipt whose chain nobody looked at.
@@ -297,8 +302,11 @@ was true of releases before 0.1.10 and is fixed in it.
 `sha256:9c1f...a37b`, which appears in documentation rather than in a real record. A
 checker that accepted it would be accepting anything.
 
-**`no trust root; pass --trust-root`.** The signature cannot be checked without the keys.
-The sample trust root is in the archive at `vectors/trust-root.json`.
+**`verify needs a trust root`.** The command stops rather than reporting, because
+without the keys it cannot say who issued the record. The sample trust root is in the
+archive at `vectors/trust-root.json`; for your own records, the recorder writes one when
+you run `provaneo-recorder init`. If you only want to read a receipt rather than check
+who signed it, `canonicalize` and `digest` work without one.
 
 ## 10. Without downloading anything
 

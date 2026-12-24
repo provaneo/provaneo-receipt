@@ -194,6 +194,25 @@ fn main() {
     bad["signature"]["value"] = json!(B64.encode(raw));
     write_json(out.join("receipt/example-bad-signature.json"), &bad);
 
+    // A receipt that names one tenant and carries a sound signature made by another
+    // tenant's key. Nothing here is forged: the bytes are signed, the key is in the
+    // published trust root, and the cryptography checks out. The fault is that the key
+    // belongs to somebody else, which nothing compared until the verifier learned to.
+    // It carries no anchor, because the point of the vector is the signature alone.
+    let mut other_tenant = bodies[2].clone();
+    other_tenant["tenant_id"] = json!("ten_4b91e7");
+    let sig: Signature = tenant_key.sign(&jcs::canonicalize(&other_tenant));
+    other_tenant["signature"] = json!({
+        "alg": keys::ALG,
+        "key_id": KEY_ID,
+        "value": B64.encode(sig.to_bytes()),
+        "canonicalization": keys::CANONICALIZATION,
+    });
+    write_json(
+        out.join("receipt/example-wrong-tenant.json"),
+        &other_tenant,
+    );
+
     // A chain with a receipt removed: the sequence jumps and the link breaks.
     let gapped: Vec<Value> = signed
         .iter()

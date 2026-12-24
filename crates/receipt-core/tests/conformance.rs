@@ -272,3 +272,27 @@ fn a_key_outside_its_epoch_is_refused() {
     )
     .is_err());
 }
+
+#[test]
+fn a_key_belonging_to_another_tenant_does_not_make_a_receipt_valid() {
+    // The signature on this vector is sound: the bytes were signed by a key the trust
+    // root publishes. What is wrong is whose key it is. A verifier that reports "valid"
+    // here tells a reader that one tenant issued a record that another tenant signed,
+    // which is the kind of wrong answer that damages the claim rather than the code.
+    let r = Receipt::from_json(&vectors("receipt/example-wrong-tenant.json")).expect("receipt");
+    let trust = trust_root();
+    let report = verify::verify(&verify::Inputs {
+        receipt: &r,
+        trust_root: Some(&trust),
+        segment: None,
+        checkpoint: None,
+    });
+    assert!(!report.passed());
+    assert_eq!(report.checks[1].verdict, "wrong tenant");
+    assert!(
+        report.checks[1].notes[0].contains("ten_4b91e7")
+            && report.checks[1].notes[0].contains("ten_8f2c1a"),
+        "{:?}",
+        report.checks[1].notes
+    );
+}
