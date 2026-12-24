@@ -1,8 +1,12 @@
-The checker for `receipt/v1`, built from this tag for Linux, Windows and macOS.
+The checker for `receipt/v1`, built from this tag for Linux and Windows.
 
-The Apple silicon archive is cross-built on an Intel machine and is the one archive not
-exercised before packaging, because no Apple silicon runner is available to this
-organisation. If it fails to start, build from source: the commands are in `README.md`.
+**There is no Mac download in this release.** GitHub gave this organisation no macOS
+machine when v0.1.8 was built: the job waited fifteen minutes without starting and was
+killed, twice, so nothing at all was published under that tag. Rather than hold the
+release until a machine appears, the macOS leg is removed and this release carries the two
+archives it can actually build. v0.1.7 is the last release with Mac archives, and on a Mac
+`cargo build --release -p receipt-cli` produces the same checker from this same source.
+The Mac downloads return when there is a machine to build them on.
 
 Each archive carries the binary, the specification, the licence and the conformance
 vectors, so the first thing you can do after unpacking is check a receipt:
@@ -17,8 +21,8 @@ provaneo verify vectors/receipt/example-signed.json \
 Four checks, reported separately, with no network call at any point. A check that could
 not run says so rather than passing quietly.
 
-The binaries are not code-signed, so Windows and macOS will warn that the publisher is
-unknown and ask you to confirm before running. `SHA256SUMS` carries the digest of every
+The binaries are not code-signed, so Windows will warn that the publisher is unknown and
+ask you to confirm before running. `SHA256SUMS` carries the digest of every
 archive, and the workflow that produced them is in `.github/workflows/release.yml`: it
 builds from this tag, runs the binary against the vectors before packaging it, and does
 nothing else.
@@ -26,10 +30,16 @@ nothing else.
 The same checks run in your browser at https://provaneo.com/verify/, and the JavaScript
 implementation under `js/` needs nothing but Node.
 
-On any machine without an archive here, and on any other ARM machine,
+On any machine without an archive here, a Mac included, and on any ARM machine,
 `cargo build --release -p receipt-cli` produces the same checker from the same source.
 
-## What is new in 0.1.8
+## What is new in 0.1.9
+
+Nothing in the checker itself. 0.1.9 exists because v0.1.8 published no files: its macOS
+leg was never given a machine and the publishing step skipped behind it. The code is the
+0.1.8 code, built and released without a Mac leg. Everything below describes it.
+
+## What was new in 0.1.8
 
 **`provaneo checkpoints`.** A checkpoint is the one statement about a set of records that
 whoever signed those records did not make. Two checkpoints that disagree mean the records

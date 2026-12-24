@@ -36,8 +36,7 @@ version, such as `v0.1.5`:
 | --- | --- |
 | Windows | `provaneo-vX.Y.Z-windows-x86_64.zip` |
 | Linux | `provaneo-vX.Y.Z-linux-x86_64.tar.gz` |
-| Mac, Intel | `provaneo-vX.Y.Z-macos-x86_64.tar.gz` |
-| Mac, Apple silicon (M1 and later) | `provaneo-vX.Y.Z-macos-arm64.tar.gz` |
+| Mac, either kind | No download in the current release. Build it from source, below. |
 
 Each archive holds the checker, the specification, the licence, and a folder of sample
 receipts to check. Nothing else, and nothing that runs on its own.
@@ -47,18 +46,16 @@ that what you downloaded is what was published. On Windows,
 `Get-FileHash .\provaneo-vX.Y.Z-windows-x86_64.zip` prints it; on macOS and Linux,
 `shasum -a 256 <file>`. Compare it with the line in `SHA256SUMS`. This is optional.
 
-One caveat on the Apple silicon archive. It is built on an Intel machine, because GitHub
-is not currently giving this organisation an Apple silicon machine, and it is the one
-archive that is not run before release: every other one is made to check a good receipt
-and reject an edited one before it is packaged, and that cannot be done to a binary the
-building machine cannot execute. It should work. If it does not start, you have two ways
-on, and the second always works.
+**On a Mac, there is nothing to download, and you need the source build.** GitHub gave
+this organisation no macOS machine when 0.1.8 was built, twice, each time waiting fifteen
+minutes without starting, so that release published nothing at all and the Mac leg was
+removed rather than left to decide each release by chance. It returns when there is a
+machine for it. If you would rather have a download than build, v0.1.7 on the same releases
+page is the last release carrying Mac archives. It checks the same format, but it is older
+than two things this guide describes: the checkpoint comparison in section 8, and the
+`anchor removed` line in section 5.
 
-The first is the Intel archive, which will usually run on Apple silicon through Rosetta,
-macOS's compatibility layer for Intel software, which macOS offers to install the first
-time one is opened. We have no Apple silicon machine to test that on either.
-
-The second is to build from source, which settles it: install [Rust](https://rustup.rs),
+The source build takes a few minutes and settles it: install [Rust](https://rustup.rs),
 then paste these four lines:
 
 ```

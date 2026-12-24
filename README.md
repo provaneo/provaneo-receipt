@@ -120,20 +120,25 @@ format rather than a convention.
 
 ## Getting the checker
 
-Binaries for Linux, Windows and macOS are on the releases page, each archive carrying the
-checker, the specification, the licence and the vectors: Linux x86_64, Windows x86_64,
-macOS Intel, and macOS Apple silicon. The Apple silicon one is cross-built on an Intel
-machine, because GitHub is not currently giving this organisation an arm64 runner, which
-makes it the one archive not run against the vectors before it was packaged. On an ARM
-machine that is not a Mac, or on any other platform:
+Binaries for Linux x86_64 and Windows x86_64 are on the releases page, each archive
+carrying the checker, the specification, the licence and the vectors.
+
+**There is no Mac download in the current release, and the reason is machines rather than
+code.** GitHub gave this organisation no macOS machine when 0.1.8 was built: the job
+waited fifteen minutes without starting and was killed, twice, which published nothing at
+all under that tag. The macOS leg is removed rather than left to decide each release by
+chance, and it returns when there is a runner to put it on. v0.1.7 is the last release
+carrying Mac archives.
+
+On a Mac, on an ARM machine, or anywhere else without an archive on that page:
 
 ```
 cargo build --release -p receipt-cli
 ```
 
-The binaries are not code-signed yet, so Windows and macOS say the publisher is unknown
-if you open one by double-clicking, and ask you to confirm. Run it from a terminal, as
-above, and that screen does not appear at all. `SHA256SUMS` in the release carries the
+The binaries are not code-signed yet, so Windows says the publisher is unknown if you open
+one by double-clicking, and asks you to confirm. Run it from a terminal, as above, and that
+screen does not appear at all. `SHA256SUMS` in the release carries the
 digest of every archive, and `.github/workflows/release.yml` is the whole of how they
 were built: from the tag, proving the binary both passes a good receipt and catches an
 edited one before packaging it.
