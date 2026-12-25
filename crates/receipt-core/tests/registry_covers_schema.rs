@@ -11,7 +11,8 @@ use std::fs;
 
 fn schema_dir(name: &str) -> Value {
     let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../schema/");
-    let text = fs::read_to_string(format!("{root}{name}")).unwrap_or_else(|e| panic!("{name}: {e}"));
+    let text =
+        fs::read_to_string(format!("{root}{name}")).unwrap_or_else(|e| panic!("{name}: {e}"));
     serde_json::from_str(&text).unwrap_or_else(|e| panic!("{name}: {e}"))
 }
 
@@ -64,7 +65,13 @@ fn every_field_says_what_it_does_not_assert() {
         .as_array()
         .expect("fields")
         .iter()
-        .filter(|f| f.get("does_not_assert").and_then(Value::as_str).unwrap_or("").trim().is_empty())
+        .filter(|f| {
+            f.get("does_not_assert")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .trim()
+                .is_empty()
+        })
         .map(|f| f["path"].as_str().expect("path"))
         .collect();
     assert!(
