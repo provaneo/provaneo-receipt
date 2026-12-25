@@ -78,7 +78,7 @@
         "params_schema_hash": { "$ref": "#/$defs/digest" },
         "selectors": {
           "type": "object",
-          "description": "Customer-declared, non-sensitive facets. No selector is populated by default.",
+          "description": "Facets the customer declared. No selector is populated by default.",
           "additionalProperties": { "type": ["string", "number", "boolean"] }
         },
         "resource": {

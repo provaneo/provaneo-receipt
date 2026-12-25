@@ -71,7 +71,14 @@ carries parameters is not implementing this format.
 
 A JSON Schema for the above is published at `schema/receipt-v1.schema.json`, and a
 machine-readable field registry at `schema/field-registry.json`. Both are versioned in
-this repository and tagged with the format version.
+this repository and tagged with the format version, and a test fails the build if one
+declares a field the other does not.
+
+Every leaf this schema declares has an entry in the registry, except the members of array
+items and of anything whose shape comes from a reference, which are represented by the
+field that holds them. Every entry carries `does_not_assert`, the limit of that field:
+what a reader must not conclude from it. Every field has one, so a missing statement is an
+omission rather than a field without limits.
 
 ## 3. Canonical form
 
