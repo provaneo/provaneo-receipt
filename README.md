@@ -1,8 +1,9 @@
 # receipt/v1
 
-The record of one action taken by one software agent, an AI agent calling tools on real
-systems, signed so that anybody can check it: who delegated the authority, which agent
-acted, what it called, what the customer's own policy decided, and what happened.
+An audit trail format for AI agent actions. The record of one action taken by one
+software agent, an AI agent calling tools on real systems, signed so that anybody can
+check it: who delegated the authority, which agent acted, what it called, what the
+customer's own policy decided, and what happened.
 
 `receipt/v1` is an open format from [Provaneo](https://provaneo.com). This repository is
 the format and the tool that checks it. It is Apache-2.0, and the specification is
@@ -18,8 +19,14 @@ That is three pieces, and this repository is two of them:
 | Step | What it is | Where |
 | --- | --- | --- |
 | Connect | The recorder, which stands in the path of your agent's tool calls | [provaneo-recorder](https://github.com/provaneo/provaneo-recorder) |
-| Record | The format a receipt is written in | Here: `SPEC.md`, `schema/`, `vectors/` |
+| Record | The format a receipt is written in | Here: [`SPEC.md`](SPEC.md), the [schema](schema/receipt-v1.schema.json), the [field registry](schema/field-registry.json) and the [vectors](vectors/receipt/example-signed.json) |
 | Check | The `provaneo` command, which checks a receipt | Here: the releases page |
+
+The format binds to no transport. A receipt records the tool call as it was made, and
+`action.protocol` is written down exactly as it appeared on the wire rather than mapped onto
+a vocabulary of ours. The published vectors carry MCP over streamable HTTP, which is what the
+examples were written against. An A2A call records the same way, and so does a call over
+something nobody has written down yet.
 
 You do not need the recorder to start. A signed sample receipt comes with the checker, so
 you can see the whole thing work before you record anything of your own.
@@ -107,9 +114,9 @@ edit was made. An unanchored receipt tells you what the key holder says; the rea
 
 | | |
 | --- | --- |
-| `SPEC.md` | The specification. Normative, and written to be implemented without reading the code. |
-| `schema/` | JSON Schema and a machine-readable field registry. |
-| `vectors/` | The conformance vectors, signed with a published test key. |
+| [`SPEC.md`](SPEC.md) | The specification. Normative, and written to be implemented without reading the code. |
+| `schema/` | The [JSON Schema](schema/receipt-v1.schema.json) and a [machine-readable field registry](schema/field-registry.json). |
+| `vectors/` | The conformance vectors, signed with a published test key. The [signed example](vectors/receipt/example-signed.json) is the one the quickstart checks, and the [edited copy](vectors/receipt/example-edited.json) is the one that must fail. |
 | `vectors/inputs/` | The files the sample's digests are taken over, so every hash in the examples can be recomputed. |
 | `crates/receipt-core` | The format in Rust: canonical form, digest, chain, signature, inclusion. |
 | `crates/receipt-cli` | The `provaneo` command. |
