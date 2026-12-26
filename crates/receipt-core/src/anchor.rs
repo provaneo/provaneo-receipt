@@ -60,6 +60,64 @@ pub fn node_hash(left: &[u8; 32], right: &[u8; 32]) -> [u8; 32] {
 }
 
 /// Walks a receipt digest up the path and returns the root it reaches.
+/// The sides a proof must carry for this leaf in a tree of this size.
+///
+/// It mirrors `proof_for`'s walk: pairs are hashed, a lone node at the end of a level is
+/// promoted unchanged and contributes no step, and a node's own position decides whether
+/// its sibling sits on the left or the right. The sequence is therefore different for
+/// every leaf, which is what lets it pin a position rather than only a depth: two leaves
+/// at the same depth differ somewhere in this list.
+pub fn sides_expected(leaf_index: u64, tree_size: u64) -> Option<Vec<&'static str>> {
+    if tree_size == 0 || leaf_index >= tree_size {
+        return None;
+    }
+    let (mut i, mut n) = (leaf_index, tree_size);
+    let mut sides = Vec::new();
+    while n > 1 {
+        if i ^ 1 < n {
+            sides.push(if i % 2 == 0 { "right" } else { "left" });
+        }
+        n = n.div_ceil(2);
+        i /= 2;
+    }
+    Some(sides)
+}
+
+/// Whether the proof's own numbers can describe the path it carries.
+///
+/// The root check never reads `leaf_index` or `tree_size`, so without this a receipt can
+/// fold to the right root while stating a position it does not hold, and the reader
+/// prints that position back as part of a verdict saying proved. Comparing the whole
+/// sequence of sides, rather than only its length, is what makes one position pass and
+/// every other fail, including a neighbour at the same depth.
+pub fn position_is_consistent(proof: &InclusionProof) -> Result<(), String> {
+    let place = format!(
+        "{} of {}",
+        crate::verify::group(proof.leaf_index as i64),
+        crate::verify::group(proof.tree_size as i64)
+    );
+    let Some(expected) = sides_expected(proof.leaf_index, proof.tree_size) else {
+        return Err(format!(
+            "the proof places the record at {place}, which is not a position in that tree"
+        ));
+    };
+    if expected.len() != proof.path.len() {
+        return Err(format!(
+            "the proof carries {} steps, and a path to {place} has {}",
+            proof.path.len(),
+            expected.len()
+        ));
+    }
+    for (step, side) in proof.path.iter().zip(expected) {
+        if step.side != side {
+            return Err(format!(
+                "the proof folds in an order no path to {place} takes"
+            ));
+        }
+    }
+    Ok(())
+}
+
 pub fn root_from_proof(
     receipt_digest: &[u8; 32],
     proof: &InclusionProof,

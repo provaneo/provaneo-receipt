@@ -363,6 +363,12 @@ fn inclusion(
             return Check::new("inclusion", State::Failed, "unreadable proof").note(e.to_string())
         }
     };
+    // The position the proof states is printed to a reader, so it is checked rather than
+    // repeated. The root check below never reads leaf_index or tree_size, so without this
+    // a receipt can fold to the right root while naming a place it does not hold.
+    if let Err(why) = anchor::position_is_consistent(&proof) {
+        return Check::new("inclusion", State::Failed, "not proved").note(why);
+    }
     let computed = match anchor::root_from_proof(&r.digest(), &proof) {
         Ok(root) => root,
         Err(e) => return Check::new("inclusion", State::Failed, "unreadable proof").note(e),

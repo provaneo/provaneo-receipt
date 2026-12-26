@@ -19,6 +19,14 @@ The same checks run in your browser at https://provaneo.com/verify/, and the Jav
 
 On any machine without an archive here, a Mac included, and on any ARM machine, `cargo build --release -p receipt-cli` produces the same checker from the same source.
 
+## What is new in 0.1.14
+
+**A receipt can no longer be shown as proved while naming a position it does not hold.** The inclusion check folded the path a receipt carries and compared the result with the root, and never read the `leaf_index` and `tree_size` the receipt states, although it printed them back to you. So a record could reach the right root while claiming to sit somewhere else in the batch, and the reader repeated that claim beside the word `proved`. The checker now follows the exact sequence of turns a path to the stated position takes, so one position passes and every other fails, including a neighbour at the same depth, which shares the path's length and differs only in its order. Receipts written by `provaneo-recorder` are not affected: it builds its proofs with this same code and they were always consistent.
+
+**The same check is in the JavaScript reader, and a new vector holds both to it.** `vectors/receipt/example-wrong-position.json` is the published example with a true path and a false position. Both implementations refuse it, which is what makes this a rule of the format rather than a habit of one program.
+
+**The field registry says what `anchor/index` counts.** It is the record's position in the log as a whole, while `leaf_index` and `tree_size` are positions inside the one tree a checkpoint covers, so a small `leaf_index` beside a large `index` is correct and not a fault. The specification always said so; the machine-readable registry did not, and a table generated from it could mislead a reader into the mistake this release is otherwise about.
+
 ## What is new in 0.1.13
 
 Nothing changes in the checker itself. Three things change in what you can find out about it.

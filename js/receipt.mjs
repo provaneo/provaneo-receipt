@@ -139,6 +139,42 @@ async function nodeHash(left, right) {
   return sha256(Uint8Array.from([0x01, ...left, ...right]));
 }
 
+// The sides a proof must carry for this leaf in a tree of this size. It mirrors the Rust
+// port's walk: pairs are hashed, a lone node at the end of a level is promoted unchanged
+// and contributes no step, and a node's own position decides which side its sibling sits
+// on. The sequence differs for every leaf, so it pins a position rather than a depth.
+export function sidesExpected(leafIndex, treeSize) {
+  if (!Number.isInteger(leafIndex) || !Number.isInteger(treeSize)) return null;
+  if (treeSize < 1 || leafIndex < 0 || leafIndex >= treeSize) return null;
+  let i = leafIndex;
+  let n = treeSize;
+  const sides = [];
+  while (n > 1) {
+    if ((i ^ 1) < n) sides.push(i % 2 === 0 ? "right" : "left");
+    n = Math.ceil(n / 2);
+    i = Math.floor(i / 2);
+  }
+  return sides;
+}
+
+// Whether the proof's own numbers can describe the path it carries. The root check never
+// reads leaf_index or tree_size, so without this a receipt can fold to the right root
+// while stating a position it does not hold, and a reader is shown that position beside
+// the word proved.
+export function positionIsConsistent(proof) {
+  const place = `${proof.leaf_index} of ${proof.tree_size}`;
+  const expected = sidesExpected(proof.leaf_index, proof.tree_size);
+  if (expected === null) return `the proof places the record at ${place}, which is not a position in that tree`;
+  const path = proof.path ?? [];
+  if (expected.length !== path.length) {
+    return `the proof carries ${path.length} steps, and a path to ${place} has ${expected.length}`;
+  }
+  for (let k = 0; k < expected.length; k += 1) {
+    if (path[k].side !== expected[k]) return `the proof folds in an order no path to ${place} takes`;
+  }
+  return null;
+}
+
 export async function rootFromProof(receiptDigest, proof) {
   let node = await leafHash(receiptDigest);
   for (const step of proof.path) {
@@ -201,6 +237,8 @@ export async function verifyInclusion(receipt, checkpoint, logKey) {
     return { state: "not_checked", verdict: "not yet anchored" };
   }
   if (!a.inclusion_proof) return { state: "not_checked", verdict: "no proof" };
+  const misplaced = positionIsConsistent(a.inclusion_proof);
+  if (misplaced) return { state: "failed", verdict: "not proved", note: misplaced };
   const reached = await rootFromProof(parseDigest(await digest(receipt)), a.inclusion_proof);
   if (reached !== a.inclusion_proof.root) {
     return { state: "failed", verdict: "not proved", note: "the path does not reach the root" };

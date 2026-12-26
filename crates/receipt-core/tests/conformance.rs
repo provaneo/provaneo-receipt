@@ -341,3 +341,56 @@ fn composed_and_decomposed_text_are_different_records() {
         );
     }
 }
+
+/// A proof that folds to the right root can still state a position it does not hold.
+///
+/// `root_from_proof` never reads `leaf_index` or `tree_size`: it folds the path it is
+/// given. The reader prints both numbers, so a receipt could show a true root beside a
+/// false place and still read as proved. The third case is the one that needs the whole
+/// sequence of sides rather than its length: leaf 0 and leaf 2 of five sit at the same
+/// depth, so only the order of the fold tells them apart.
+#[test]
+fn a_proof_that_names_a_place_it_cannot_hold_is_refused() {
+    let trust = trust_root();
+    let source: Value = serde_json::from_str(&vectors("receipt/example-signed.json")).unwrap();
+
+    for claimed in [9, 4, 0] {
+        let mut v = source.clone();
+        v["anchor"]["inclusion_proof"]["leaf_index"] = serde_json::json!(claimed);
+        let r = Receipt { value: v };
+        let report = verify::verify(&verify::Inputs {
+            receipt: &r,
+            trust_root: Some(&trust),
+            segment: None,
+            checkpoint: None,
+        });
+        let inclusion = report
+            .checks
+            .iter()
+            .find(|c| c.name == "inclusion")
+            .expect("inclusion check");
+        assert_eq!(
+            inclusion.verdict, "not proved",
+            "leaf_index {claimed}: {report:#?}"
+        );
+    }
+}
+
+/// The published vector for that fault, so both implementations answer the same file.
+#[test]
+fn the_wrong_position_vector_is_refused() {
+    let r = Receipt::from_json(&vectors("receipt/example-wrong-position.json")).expect("receipt");
+    let report = verify::verify(&verify::Inputs {
+        receipt: &r,
+        trust_root: Some(&trust_root()),
+        segment: None,
+        checkpoint: None,
+    });
+    let inclusion = report
+        .checks
+        .iter()
+        .find(|c| c.name == "inclusion")
+        .expect("inclusion check");
+    assert_eq!(inclusion.verdict, "not proved", "{report:#?}");
+    assert!(!report.passed(), "{report:#?}");
+}

@@ -92,3 +92,26 @@ test("an unauthenticated checkpoint cannot accuse an unanchored receipt", async 
   assert.equal(claimed.verdict, "not yet anchored");
   assert.equal(claimed.state, "not_checked");
 });
+
+// Folding to the right root is not the same as holding the place the receipt claims.
+// rootFromProof never reads leaf_index or tree_size, so the position is checked here or
+// nowhere, and both readers must answer the published file the same way.
+test("a proof that names a place it cannot hold is refused", async () => {
+  const source = read("receipt/example-signed.json");
+
+  // 9 of 5 is no position at all; leaf 4 is promoted and carries one step, not three;
+  // leaf 0 sits at the same depth as leaf 2, so only the order of the fold separates them.
+  for (const claimed of [9, 4, 0]) {
+    const receipt = structuredClone(source);
+    receipt.anchor.inclusion_proof.leaf_index = claimed;
+    const result = await verifyInclusion(receipt, undefined, logKey);
+    assert.equal(result.verdict, "not proved", `leaf_index ${claimed}`);
+    assert.equal(result.state, "failed", `leaf_index ${claimed}`);
+  }
+});
+
+test("the published wrong-position vector is refused", async () => {
+  const result = await verifyInclusion(read("receipt/example-wrong-position.json"), undefined, logKey);
+  assert.equal(result.verdict, "not proved");
+  assert.equal(result.state, "failed");
+});
