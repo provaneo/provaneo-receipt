@@ -155,6 +155,7 @@ edit was made. An unanchored receipt tells you what the key holder says; the rea
 | `vectors/inputs/` | The files the sample's digests are taken over, so every hash in the examples can be recomputed. |
 | `crates/receipt-core` | The format in Rust: canonical form, digest, chain, signature, inclusion. |
 | `crates/receipt-cli` | The `provaneo` command. |
+| [`crates/receipt-wasm`](crates/receipt-wasm/README.md) | The same verifier compiled for a browser, so that a page can check a receipt without sending it anywhere. A build target, not another verifier: every verdict comes from `receipt-core` and is worded by it. |
 | `js/` | The same format in JavaScript, no dependencies, for browsers and Node: canonical form, digest, signature, chain and inclusion, the same five things the command does. |
 
 Two implementations, agreeing byte for byte on the published vectors, is what makes this a
@@ -209,6 +210,11 @@ cargo test                   # the Rust suite, including the conformance vectors
 node --test js/*.test.mjs    # the JavaScript port against the same vectors
 cargo run --bin make-vectors # regenerates vectors/ byte for byte
 ```
+
+`js/browser-parity.test.mjs` needs both halves built first, with
+`cargo build --release -p receipt-cli` and `crates/receipt-wasm/build.sh`. It runs every
+case through the command and through the browser build and compares the two reports field
+for field.
 
 The vectors regenerate identically on every machine: the keys are fixed constants and
 signing follows RFC 6979, so a regeneration that changes a byte is a change in the

@@ -3,7 +3,7 @@
 //! confirm with `cargo tree` rather than take on trust.
 
 use clap::{Parser, Subcommand};
-use receipt_core::{anchor, keys, verify, Receipt};
+use receipt_core::{anchor, keys, receipt, verify, Receipt};
 use std::fs;
 use std::process::ExitCode;
 
@@ -217,19 +217,7 @@ fn read_checkpoint(path: &str) -> Result<anchor::Checkpoint, String> {
 /// A segment is a JSON array of receipts, or one receipt a line. Both appear in the
 /// wild: an export hands you the array, a log tail hands you the lines.
 fn read_segment(path: &str) -> Result<Vec<Receipt>, String> {
-    let text = read(path)?;
-    if let Ok(serde_json::Value::Array(items)) = serde_json::from_str::<serde_json::Value>(&text) {
-        return items
-            .into_iter()
-            .map(|v| Receipt::from_json(&v.to_string()))
-            .collect::<Result<Vec<_>, _>>()
-            .map_err(|e| format!("{path}: {e}"));
-    }
-    text.lines()
-        .filter(|l| !l.trim().is_empty())
-        .map(Receipt::from_json)
-        .collect::<Result<Vec<_>, _>>()
-        .map_err(|e| format!("{path}: {e}"))
+    receipt::parse_segment(&read(path)?).map_err(|e| format!("{path}: {e}"))
 }
 
 /// What the comparison found: one line a checkpoint, then the disagreements.
@@ -372,7 +360,7 @@ fn checkpoints_as_json(
         "conflicts": conflicts,
         "uncovered": gaps,
         "one_history": report.conflicts.is_empty(),
-        "statement": "This output states what was checked. It is not a statement that the recorded action was correct, permitted or compliant.",
+        "statement": verify::STATEMENT,
     }))
     .expect("report serialises")
 }
@@ -431,28 +419,5 @@ fn wrap(text: &str, width: usize) -> Vec<String> {
 }
 
 fn as_json(report: &verify::Report) -> String {
-    let checks: Vec<serde_json::Value> = report
-        .checks
-        .iter()
-        .map(|c| {
-            serde_json::json!({
-                "check": c.name,
-                "state": match c.state {
-                    verify::State::Ok => "ok",
-                    verify::State::NotChecked => "not_checked",
-                    verify::State::Failed => "failed",
-                },
-                "verdict": c.verdict,
-                "notes": c.notes,
-            })
-        })
-        .collect();
-    serde_json::to_string_pretty(&serde_json::json!({
-        "receipt_id": report.receipt_id,
-        "digest": report.digest,
-        "checks": checks,
-        "passed": report.passed(),
-        "statement": "This output states what was checked. It is not a statement that the recorded action was correct, permitted or compliant.",
-    }))
-    .expect("report serialises")
+    serde_json::to_string_pretty(&verify::report_json(report)).expect("report serialises")
 }

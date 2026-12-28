@@ -78,3 +78,19 @@ impl Receipt {
         digest::prefixed(&self.digest())
     }
 }
+
+/// A chain segment, from text: a JSON array of receipts, or one receipt a line. Both
+/// appear in the wild, an export hands you the array and a log tail hands you the lines,
+/// and a reader should not have to know which one they were sent.
+pub fn parse_segment(text: &str) -> Result<Vec<Receipt>, String> {
+    if let Ok(Value::Array(items)) = serde_json::from_str::<Value>(text) {
+        return items
+            .into_iter()
+            .map(|v| Receipt::from_json(&v.to_string()))
+            .collect();
+    }
+    text.lines()
+        .filter(|l| !l.trim().is_empty())
+        .map(Receipt::from_json)
+        .collect()
+}
