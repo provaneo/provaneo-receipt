@@ -14,13 +14,47 @@ written so that an implementation never has to read our code.
 Provaneo, in one line: connect it to your agent, it writes a signed receipt for each tool
 call that goes through it, and anyone can check that receipt offline, with no account.
 
-That is three pieces, and this repository is two of them:
+That is three repositories, and this one is the middle of them.
 
 | Step | What it is | Where |
 | --- | --- | --- |
 | Connect | The recorder, which stands in the path of your agent's tool calls | [provaneo-recorder](https://github.com/provaneo/provaneo-recorder) |
 | Record | The format a receipt is written in | Here: [`SPEC.md`](SPEC.md), the [schema](schema/receipt-v1.schema.json), the [field registry](schema/field-registry.json) and the [vectors](vectors/receipt/example-signed.json) |
 | Check | The `provaneo` command, which checks a receipt | Here: the releases page |
+| Countersign | The witness, which stamps a batch of records with a key the recorder's operator does not hold | [provaneo-witness](https://github.com/provaneo/provaneo-witness) |
+
+**New here, and want a record of your own rather than a format to implement? Open
+[provaneo-recorder](https://github.com/provaneo/provaneo-recorder) first.** It is the
+program that writes these records, it has the five minute path, and it carries a small
+tool server so you can get receipts without an agent of your own. Come back here when you
+want to know what a receipt holds field by field, or when somebody hands you one to check.
+
+## What a receipt is, in plain words
+
+An agent is a program you gave a job to, that uses tools on its own to get it done.
+
+A tool call is one thing the agent actually did with a tool: sent a message, moved a
+file, made a refund.
+
+A receipt is one record of one tool call. It is signed, which means stamped with a key
+that only its writer holds, so a later change to the record shows up. Records are chained:
+each one names the one before it, so a record that was taken out shows as a gap.
+
+Checking a receipt means running a program that says whether the record was changed since
+it was written. Anyone can run it, with nothing from us. That program is in this
+repository, and a signed sample receipt comes with it.
+
+**What you will be holding in two minutes.** The checker on your own machine, and its
+output on a receipt you did not write: four checks, each reported on its own line.
+
+**What it will not tell you.** Whether the action in the record was correct, permitted or
+a good idea. Whether the person named on the record is who was at the keyboard; that name
+is the one typed at setup and nothing anywhere confirmed it. What the agent actually sent,
+because a receipt holds the names of the arguments and a fingerprint, never the values.
+And whether the trail is complete, because a call nobody wrote down leaves nothing
+behind.
+
+One action: **[Check a receipt in two minutes](#check-a-receipt-in-two-minutes)**.
 
 The format binds to no transport. A receipt records the tool call as it was made, and
 `action.protocol` is written down exactly as it appeared on the wire rather than mapped onto
