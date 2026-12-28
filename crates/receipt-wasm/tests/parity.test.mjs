@@ -8,10 +8,14 @@
 // receipt read at a terminal could be described differently, which is the one thing a
 // record of what happened must never do.
 //
+// It lives here and not in js/, which holds the JavaScript port of the format and is run
+// by a job that builds neither half: a glob over that folder swept this in and all
+// thirteen cases failed for want of a binary nobody had asked it to build.
+//
 // Needs both halves built first:
 //   cargo build --release -p receipt-cli
 //   crates/receipt-wasm/build.sh
-// Run with: node --test js/browser-parity.test.mjs
+// Run with: node --test crates/receipt-wasm/tests/parity.test.mjs
 
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
@@ -21,7 +25,7 @@ import { tmpdir } from "node:os";
 import { isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const repo = fileURLToPath(new URL("..", import.meta.url));
+const repo = fileURLToPath(new URL("../../..", import.meta.url));
 const at = (p) => (isAbsolute(p) ? p : join(repo, p));
 const text = (p) => readFileSync(at(p), "utf8");
 
