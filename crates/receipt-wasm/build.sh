@@ -40,7 +40,10 @@ else
 fi
 
 js=crates/receipt-wasm/pkg/receipt_wasm.js
-printf '%s bytes  %s\n' "$(wc -c < "$wasm")" "$wasm"
-printf '%s bytes  %s\n' "$(wc -c < "$js")" "$js"
-printf '%s bytes  both, compressed as a page would serve them\n' \
-  "$(cat "$wasm" "$js" | gzip -9 -c | wc -c)"
+# Per file, because that is how a server sends them. One figure for the two concatenated
+# and gzipped together is a number nothing produces, and it reads as authoritative because
+# it is precise.
+for file in "$wasm" "$js"; do
+  printf '%s bytes, %s gzipped  %s\n' \
+    "$(wc -c < "$file")" "$(gzip -9 -c "$file" | wc -c)" "$file"
+done
