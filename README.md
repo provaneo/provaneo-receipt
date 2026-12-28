@@ -211,7 +211,7 @@ node --test js/*.test.mjs    # the JavaScript port against the same vectors
 cargo run --bin make-vectors # regenerates vectors/ byte for byte
 ```
 
-`js/browser-parity.test.mjs` needs both halves built first, with
+`crates/receipt-wasm/tests/parity.test.mjs` needs both halves built first, with
 `cargo build --release -p receipt-cli` and `crates/receipt-wasm/build.sh`. It runs every
 case through the command and through the browser build and compares the two reports field
 for field.

@@ -7,7 +7,7 @@ from `receipt_core::verify` and is serialised by `receipt_core::verify::report_j
 same function the command-line reader prints from.
 
 That is deliberate. Two verifiers that disagree about one receipt are worse than no
-verifier at all, so there is one, and `js/browser-parity.test.mjs` holds it to that: every
+verifier at all, so there is one, and `tests/parity.test.mjs` holds it to that: every
 case in it runs through both the command line and this build, and the two reports have to
 be the same object, field for field.
 

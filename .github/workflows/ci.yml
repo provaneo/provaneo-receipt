@@ -165,7 +165,7 @@ jobs:
 
       - run: cargo build --release -p receipt-cli
       - run: crates/receipt-wasm/build.sh
-      - run: node --test js/browser-parity.test.mjs
+      - run: node --test crates/receipt-wasm/tests/parity.test.mjs
 
   fuzz:
     # A minute a target, and bounded on purpose. This is not a thorough search and is
