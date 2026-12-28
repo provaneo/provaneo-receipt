@@ -1,5 +1,10 @@
 [workspace]
-members = ["crates/receipt-core", "crates/receipt-cli", "crates/vectors-gen"]
+members = [
+    "crates/receipt-core",
+    "crates/receipt-cli",
+    "crates/receipt-wasm",
+    "crates/vectors-gen",
+]
 resolver = "2"
 
 [workspace.package]
@@ -20,3 +25,16 @@ base64 = "0.22"
 # would carry one. Smaller downloads, and nothing about the builder travels with them.
 [profile.release]
 strip = true
+
+# The browser build, kept separate so that nothing here can move the digests the release
+# binaries are reproduced against. Size matters in a page and not at a command line.
+[profile.wasm-release]
+inherits = "release"
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+# Not `strip = true`, which the release profile sets: that removes the custom section
+# naming the WebAssembly features the module needs, and wasm-bindgen then cannot tell
+# what it is looking at. Debug information still goes.
+strip = "debuginfo"

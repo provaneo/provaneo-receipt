@@ -137,6 +137,36 @@ jobs:
           npx --yes ajv-cli@5 validate --spec=draft2020 --all-errors \
             -s schema/checkpoint-v1.schema.json -d vectors/anchor/checkpoint.json
 
+  browser:
+    # The verifier compiled for a browser is a build target of the same code, and this is
+    # what keeps it one. The parity test runs every case through the command-line reader
+    # and through the WebAssembly build and compares the two reports field for field, so
+    # a change that moves one and not the other fails here rather than in a page.
+    #
+    # Watched failing on 28 December 2026, before it was relied on: with one verdict word
+    # changed in the browser build and nothing else touched, ten of the thirteen cases
+    # refused and named the difference.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: rustup target add wasm32-unknown-unknown
+
+      # The tool has to be the version the lock file resolves the crate to. build.sh
+      # checks it as well, and says what to install when they differ.
+      - name: Install wasm-bindgen at the locked version
+        run: |
+          version=$(cargo metadata --format-version 1 --locked \
+            | python3 -c 'import json,sys; print(next(p["version"] for p in json.load(sys.stdin)["packages"] if p["name"]=="wasm-bindgen"))')
+          echo "wasm-bindgen $version"
+          cargo install wasm-bindgen-cli --locked --version "$version"
+
+      - run: cargo build --release -p receipt-cli
+      - run: crates/receipt-wasm/build.sh
+      - run: node --test js/browser-parity.test.mjs
+
   fuzz:
     # A minute a target, and bounded on purpose. This is not a thorough search and is
     # not meant to replace one: it is the minute that stands between a regression and

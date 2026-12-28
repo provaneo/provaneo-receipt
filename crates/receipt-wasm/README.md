@@ -1,0 +1,104 @@
+# The verifier, in a browser
+
+This crate compiles `receipt-core` to WebAssembly so that a page can check a receipt
+without sending it anywhere. It is a build target of the published verifier and nothing
+more: it adds no check, relaxes none, and words no verdict of its own. Every answer comes
+from `receipt_core::verify` and is serialised by `receipt_core::verify::report_json`, the
+same function the command-line reader prints from.
+
+That is deliberate. Two verifiers that disagree about one receipt are worse than no
+verifier at all, so there is one, and `js/browser-parity.test.mjs` holds it to that: every
+case in it runs through both the command line and this build, and the two reports have to
+be the same object, field for field.
+
+## Building it
+
+```
+rustup target add wasm32-unknown-unknown
+cargo install wasm-bindgen-cli --version <the version Cargo.lock resolves>
+crates/receipt-wasm/build.sh
+```
+
+The output lands in `crates/receipt-wasm/pkg`: a plain ES module and the WebAssembly file
+beside it. No bundler plugin, no Node build step. `build.sh` refuses if the installed
+`wasm-bindgen` is not the version the lock file resolves the crate to, because that
+mismatch is a fault in a page rather than an error at build time.
+
+## Size, measured 28 December 2026 on version 0.1.14
+
+| File | Bytes |
+| --- | --- |
+| `receipt_wasm_bg.wasm` | 249,043 |
+| `receipt_wasm.js` | 13,617 |
+| both, compressed as a page serves them | 110,211 |
+
+Built with `wasm-opt -Oz`. Without `wasm-opt` on the path the module is about 273,000
+bytes and the build says so rather than letting the figure above go quietly stale.
+
+## Using it
+
+```js
+import init, { Verifier } from "./receipt_wasm.js";
+
+await init();
+const verifier = new Verifier(trustRootJson);
+const report = verifier.verify(receiptJson);
+```
+
+`verify` takes two further arguments, both optional: the chain segment this receipt belongs
+to, as a JSON array or one receipt a line, and the signed checkpoint its anchor names.
+
+The report is the object `provaneo verify --json` prints:
+
+```json
+{
+  "receipt_id": "01JQ8F3K2M4P6R8T0V2X4Z6B8D",
+  "digest": "sha256:b67e85...",
+  "checks": [{ "check": "canonical", "state": "ok", "verdict": "ok", "notes": ["..."] }],
+  "passed": true,
+  "statement": "This output states what was checked. ..."
+}
+```
+
+Read `state` on each check. `passed` is true when nothing failed, which includes a report
+where nothing could be checked, so a reader that tests `passed` alone will call a receipt
+good on the strength of four checks that never ran. A receipt carrying no signature at all
+is the plainest case: its signature check reads `absent` and is not a failure, and the
+report passes.
+
+`canonicalize` and `digest` are also exported. Neither needs a trust root, because neither
+checks anything: they are what a reader compares against another tool.
+
+## What it checks
+
+Four things, each with its own state, and a check that could not run says so rather than
+passing quietly.
+
+- **The canonical form.** That the receipt declares the `receipt/v1` schema and that its
+  RFC 8785 canonical form, the byte sequence a signature covers, reproduces itself.
+- **The signature.** That the signature is a valid `ecdsa-p256-sha256` signature over those
+  bytes, made by a key in the trust root you supplied, during an epoch that covers the
+  receipt's own `issued_at`, and belonging to the tenant the receipt names.
+- **The chain.** Given a segment, that each receipt's `prev_hash` is the digest of the one
+  before it, that sequence numbers are unbroken, and that this receipt sits where it claims.
+- **Inclusion in a log.** Given an anchor, that the inclusion path reaches the root the
+  proof names. With a checkpoint as well, that the checkpoint's own signature is a log
+  key's, which is the only part of this a key holder cannot forge by signing again.
+
+## What it does not check
+
+- **Whether what happened was right.** A receipt is a record of an action. That it verifies
+  says the record is intact and says who issued it. It says nothing about whether the
+  action was correct, permitted or compliant, which is why every report closes with a
+  sentence saying so.
+- **Whether the facts in the receipt are true.** The person and the agent on a receipt are
+  declared by whoever set the recorder up. Verification does not check that declaration
+  against anything.
+- **Who the trust root belongs to.** The keys are whatever you handed it. Where that file
+  came from, and whether it is the one the tenant published, is outside this build.
+- **Anything that needs the network.** Nothing here opens a socket. A trust root, a chain
+  segment and a checkpoint are arguments, never fetched.
+- **Revocation.** There is no key revocation in `receipt/v1`. An epoch's window is the only
+  thing that limits a key.
+- **Whether a receipt is missing.** A chain shows a gap where a sequence number is absent.
+  Nothing can show a receipt that was never written.

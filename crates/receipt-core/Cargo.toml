@@ -11,5 +11,9 @@ repository.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
-p256.workspace = true
+# Verification only: this crate never signs, and a signer is what drags a random number
+# generator into the build. Leaving it out is what lets the same code compile to
+# WebAssembly, where there is no system entropy source and none is needed to check a
+# signature. receipt-cli adds the signing features for its own test-data commands.
+p256 = { version = "0.13", default-features = false, features = ["ecdsa"] }
 base64.workspace = true

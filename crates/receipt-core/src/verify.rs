@@ -451,3 +451,40 @@ pub fn group(n: i64) -> String {
 fn day(t: &str) -> String {
     t.split('T').next().unwrap_or(t).to_string()
 }
+
+/// The sentence that closes every report. A verifier says what it checked; it does not
+/// say that the action the receipt records was correct, permitted or compliant, and no
+/// reader of this output should be able to mistake the one for the other.
+pub const STATEMENT: &str = "This output states what was checked. It is not a statement that the recorded action was correct, permitted or compliant.";
+
+/// The machine-readable form of a report.
+///
+/// Every front end serialises a report through this function, so that a report read in a
+/// browser and a report read from a command line are the same object with the same words
+/// in it. A second rendering of a verdict is a second vocabulary for it, and two
+/// vocabularies for one verdict is how a reader ends up arguing with a receipt.
+pub fn report_json(report: &Report) -> Value {
+    let checks: Vec<Value> = report
+        .checks
+        .iter()
+        .map(|c| {
+            serde_json::json!({
+                "check": c.name,
+                "state": match c.state {
+                    State::Ok => "ok",
+                    State::NotChecked => "not_checked",
+                    State::Failed => "failed",
+                },
+                "verdict": c.verdict,
+                "notes": c.notes,
+            })
+        })
+        .collect();
+    serde_json::json!({
+        "receipt_id": report.receipt_id,
+        "digest": report.digest,
+        "checks": checks,
+        "passed": report.passed(),
+        "statement": STATEMENT,
+    })
+}
