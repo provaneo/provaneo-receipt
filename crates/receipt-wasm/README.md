@@ -24,16 +24,20 @@ beside it. No bundler plugin, no Node build step. `build.sh` refuses if the inst
 `wasm-bindgen` is not the version the lock file resolves the crate to, because that
 mismatch is a fault in a page rather than an error at build time.
 
-## Size, measured 28 December 2026 on version 0.1.14
+## Size, measured 29 December 2026 on version 0.1.15
 
-| File | Bytes |
-| --- | --- |
-| `receipt_wasm_bg.wasm` | 249,043 |
-| `receipt_wasm.js` | 13,617 |
-| both, compressed as a page serves them | 110,211 |
+| File | Bytes | gzip -9 |
+| --- | --- | --- |
+| `receipt_wasm_bg.wasm` | 249,564 | 106,582 |
+| `receipt_wasm.js` | 13,617 | 3,735 |
 
 Built with `wasm-opt -Oz`. Without `wasm-opt` on the path the module is about 273,000
 bytes and the build says so rather than letting the figure above go quietly stale.
+
+These are the files' own sizes and what gzip achieves on each. They are not read off an
+HTTP response, so they do not say what a server sent or what encoding it chose. An earlier
+revision of this file gave one figure for the two files concatenated and gzipped together,
+which is not how anything serves them.
 
 ## Using it
 
@@ -62,9 +66,7 @@ The report is the object `provaneo verify --json` prints:
 
 Read `state` on each check. `passed` is true when nothing failed, which includes a report
 where nothing could be checked, so a reader that tests `passed` alone will call a receipt
-good on the strength of four checks that never ran. A receipt carrying no signature at all
-is the plainest case: its signature check reads `absent` and is not a failure, and the
-report passes.
+good on the strength of four checks that never ran.
 
 `canonicalize` and `digest` are also exported. Neither needs a trust root, because neither
 checks anything: they are what a reader compares against another tool.
@@ -76,11 +78,16 @@ passing quietly.
 
 - **The canonical form.** That the receipt declares the `receipt/v1` schema and that its
   RFC 8785 canonical form, the byte sequence a signature covers, reproduces itself.
-- **The signature.** That the signature is a valid `ecdsa-p256-sha256` signature over those
-  bytes, made by a key in the trust root you supplied, during an epoch that covers the
-  receipt's own `issued_at`, and belonging to the tenant the receipt names.
-- **The chain.** Given a segment, that each receipt's `prev_hash` is the digest of the one
-  before it, that sequence numbers are unbroken, and that this receipt sits where it claims.
+- **The signature.** That the receipt carries one at all, and that it is a valid
+  `ecdsa-p256-sha256` signature over those bytes, made by a key in the trust root you
+  supplied, during an epoch that covers the receipt's own `issued_at`, and belonging to the
+  tenant the receipt names. A receipt with no signature member fails: nothing attributes it
+  to anybody, and no later step can repair that, since signing it afterwards would change
+  the bytes that were recorded.
+- **The chain.** That `sequence` and `prev_hash` are either both present or both absent,
+  since one without the other claims a place in a chain nobody can walk. Then, given a
+  segment, that each receipt's `prev_hash` is the digest of the one before it, that sequence
+  numbers are unbroken, and that this receipt sits where it claims.
 - **Inclusion in a log.** Given an anchor, that the inclusion path reaches the root the
   proof names. With a checkpoint as well, that the checkpoint's own signature is a log
   key's, which is the only part of this a key holder cannot forge by signing again.
