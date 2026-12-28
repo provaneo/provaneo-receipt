@@ -50,7 +50,8 @@ output on a receipt you did not write: four checks, each reported on its own lin
 **What it will not tell you.** Whether the action in the record was correct, permitted or
 a good idea. Whether the person named on the record is who was at the keyboard; that name
 is the one typed at setup and nothing anywhere confirmed it. What the agent actually sent,
-because a receipt holds the names of the arguments and a fingerprint, never the values.
+because a receipt holds the names of the arguments and a fingerprint of them, not the values,
+unless you declared a value you wanted kept.
 And whether the trail is complete, because a call nobody wrote down leaves nothing
 behind.
 
