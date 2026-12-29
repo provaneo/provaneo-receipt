@@ -24,20 +24,21 @@ beside it. No bundler plugin, no Node build step. `build.sh` refuses if the inst
 `wasm-bindgen` is not the version the lock file resolves the crate to, because that
 mismatch is a fault in a page rather than an error at build time.
 
-## Size, measured 29 December 2026 on version 0.1.15
+## Size
 
-| File | Bytes | gzip -9 |
-| --- | --- | --- |
-| `receipt_wasm_bg.wasm` | 249,564 | 106,582 |
-| `receipt_wasm.js` | 13,617 | 3,735 |
+About 250 KB of WebAssembly and 14 KB of JavaScript, which is about 110 KB over the wire
+compressed. Built with `wasm-opt -Oz`; without `wasm-opt` on the path the module is roughly
+a tenth larger again, and the build says so.
 
-Built with `wasm-opt -Oz`. Without `wasm-opt` on the path the module is about 273,000
-bytes and the build says so rather than letting the figure above go quietly stale.
+Deliberately approximate, and `build.sh` prints the exact bytes for the version you build.
+A precise figure in a file like this is the kind that goes stale quietly: it keeps reading as
+authoritative after the version it belongs to has gone. The figures move with every release
+because the verifier this compiles is part of the same workspace, so the number worth
+printing here is the order of magnitude a reader needs to decide whether to ship it to a
+browser, and the number worth trusting is the one the build just printed.
 
-These are the files' own sizes and what gzip achieves on each. They are not read off an
-HTTP response, so they do not say what a server sent or what encoding it chose. An earlier
-revision of this file gave one figure for the two files concatenated and gzipped together,
-which is not how anything serves them.
+Whatever the figure, it is a size on disk. It is not read off an HTTP response and says
+nothing about what a server sent, what encoding it chose, or what a visitor received.
 
 ## Using it
 
