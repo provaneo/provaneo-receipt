@@ -89,6 +89,7 @@ const cases = [
     { chain: "vectors/chain/segment-tampered.json" }],
   ["a chain with a receipt missing from it", "vectors/receipt/example-signed.json",
     { chain: "vectors/chain/segment-gap.json" }],
+  ["a receipt nothing attributes to anybody", "vectors/receipt/example-unsigned.json", {}],
 ];
 
 for (const [name, receipt, extras] of cases) {

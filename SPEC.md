@@ -74,6 +74,30 @@ machine-readable field registry at `schema/field-registry.json`. Both are versio
 this repository and tagged with the format version, and a test fails the build if one
 declares a field the other does not.
 
+The schema requires three members and no more, and it cannot require the signature: the
+signature is detached, so the document the schema validates is the document that is about
+to be signed, and a schema demanding a member that cannot be there yet could never validate
+it. One consequence has to be said plainly rather than left for a reader to discover. A
+receipt with no `signature` is a valid `receipt/v1` document, nothing attributes it to
+anybody, and no later step can repair that: whoever wrote it cannot sign it afterwards
+without changing the bytes that were recorded. The same holds for `prev_hash`, without
+which nothing links the record to the one before it.
+
+So schema validity is the weakest of three statements that can be made about a receipt, and
+only the strongest is evidence:
+
+| Statement | What it means |
+| --- | --- |
+| Schema-valid | The document has the right shape. It may carry nothing that any reader can check. |
+| Complete | It also carries `tenant_id`, `sequence`, `prev_hash` and `signature`, so a reader has something to check. |
+| Verified | A reader checked them, against a trust root it did not get from the same party. |
+
+A service that receives receipts may accept an incomplete one, and ours does, because a
+record arriving unsigned is itself worth keeping. What no implementation may do is report
+such a document as having passed. A reader that reports the absence of a signature without
+failing the record leaves a script no way to tell a checked receipt from an unattributable
+one.
+
 Every leaf this schema declares has an entry in the registry, except the members of array
 items and of anything whose shape comes from a reference, which are represented by the
 field that holds them. Every entry carries `does_not_assert`, the limit of that field:
@@ -310,6 +334,14 @@ Three rules govern the output.
 First, a check that could not run says so. "Not checked" and "passed" are different
 facts, and a reader is entitled to tell them apart at a glance. A single receipt with no
 segment gives a chain check of "not checked", not a pass.
+
+That rule has a limit, and the limit matters more than the rule. A check is "not checked"
+when the reader lacks something the receipt may honestly not have with it: a segment, a
+checkpoint. It is a failure when the receipt itself lacks what makes it evidence. A missing
+signature is therefore a failure and not an absence of information, and so is a `sequence`
+carried without a `prev_hash`, which claims a position in a chain and withholds the link
+that would hold it there. In both cases a reader that merely reported the omission would
+hand a script exit 0 for a record nobody can attribute to anyone.
 
 Second, the output names only what was checked. It does not characterise the action. The
 closing statement is part of the output rather than documentation about it:

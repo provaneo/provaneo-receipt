@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   canonicalize, digest, verifyChain, verifyInclusion, verifySignature, GENESIS,
+  halfAChain,
 } from "./receipt.mjs";
 
 const read = (p) => JSON.parse(readFileSync(new URL(`../vectors/${p}`, import.meta.url), "utf8"));
@@ -114,4 +115,28 @@ test("the published wrong-position vector is refused", async () => {
   const result = await verifyInclusion(read("receipt/example-wrong-position.json"), undefined, logKey);
   assert.equal(result.verdict, "not proved");
   assert.equal(result.state, "failed");
+});
+
+// The schema cannot require a detached signature: the document it validates is the document
+// being signed. So an unsigned receipt is schema-valid, and the reader is the only thing
+// standing between that document and somebody treating it as evidence.
+test("a receipt with no signature does not pass", async () => {
+  const result = await verifySignature(read("receipt/example-unsigned.json"), undefined);
+  assert.equal(result.verdict, "absent");
+  assert.equal(result.state, "failed");
+});
+
+test("a position with no link to hold it is refused", async () => {
+  const source = read("receipt/example-signed.json");
+
+  for (const drop of ["prev_hash", "sequence"]) {
+    const receipt = structuredClone(source);
+    delete receipt[drop];
+    assert.ok(halfAChain(receipt), `without ${drop} this should read as half a claim`);
+    const result = await verifyChain(undefined, receipt);
+    assert.equal(result.verdict, "incomplete", `without ${drop}`);
+    assert.equal(result.state, "failed", `without ${drop}`);
+  }
+
+  assert.equal(halfAChain(source), null, "the published vector carries both halves");
 });

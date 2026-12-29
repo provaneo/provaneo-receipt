@@ -69,7 +69,13 @@ const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 
 export async function verifySignature(receipt, jwk) {
   const sig = receipt.signature;
-  if (!sig) return { state: "not_checked", verdict: "absent" };
+  if (!sig) {
+    return {
+      state: "failed",
+      verdict: "absent",
+      note: "the receipt carries no signature member, so nothing attributes it to anyone and no reader can ever establish who wrote it",
+    };
+  }
   if (sig.alg !== ALG) return { state: "failed", verdict: "unsupported", note: sig.alg };
   if (sig.canonicalization !== CANONICALIZATION) {
     return { state: "failed", verdict: "unsupported", note: sig.canonicalization };
@@ -97,7 +103,27 @@ export async function verifySignature(receipt, jwk) {
  * well also searches the segment for it by digest, so that an edited copy, which keeps its
  * identifier, is reported as differing rather than as present.
  */
+// `sequence` and `prev_hash` are one claim in two halves: a place in a chain, and the link
+// that holds it there. Section 6 of the specification gives every receipt both, the first one
+// included, whose prev_hash is the genesis digest. A receipt carrying one without the other
+// says it sits in a chain nobody can walk.
+export function halfAChain(receipt) {
+  const hasSequence = receipt.sequence !== undefined && receipt.sequence !== null;
+  const hasPrev = typeof receipt.prev_hash === "string";
+  if (hasSequence && !hasPrev) {
+    return `the receipt claims sequence ${receipt.sequence} and carries no prev_hash, so nothing links it to the receipt before it`;
+  }
+  if (!hasSequence && hasPrev) {
+    return "the receipt carries a prev_hash and no sequence, so there is no position for that link to hold";
+  }
+  return null;
+}
+
 export async function verifyChain(segment, receipt) {
+  const half = receipt ? halfAChain(receipt) : null;
+  if (half) {
+    return { state: "failed", verdict: "incomplete", note: half };
+  }
   if (!segment || segment.length < 2) {
     return { state: "not_checked", verdict: "not checked" };
   }

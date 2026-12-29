@@ -19,6 +19,14 @@ The same checks run in your browser at https://provaneo.com/verify/, and the Jav
 
 On any machine without an archive here, a Mac included, and on any ARM machine, `cargo build --release -p receipt-cli` produces the same checker from the same source.
 
+## What is new in 0.1.15
+
+**A receipt with no signature now fails the check instead of reporting its absence.** Until this release the checker printed `signature absent` and exited 0, so a person read the truth and a script read a pass. If you call `provaneo verify` from a script, or `provaneo-recorder verify`, which is this same reader, that is the change to know about: a record nothing attributes to anybody now exits 1. Nothing about the format has changed here. A receipt without a `signature` member is still a valid `receipt/v1` document, and the schema cannot require one, because the signature is detached and the document the schema validates is the document about to be signed. What that means is now said in the specification rather than left for a reader to work out: such a record is attributable to nobody, and no later step repairs it, since signing it afterwards would change the bytes that were recorded.
+
+**A receipt that claims a place in a chain without the link that holds it there is refused.** `sequence` and `prev_hash` are one claim in two halves. Section 6 gives every receipt both, the first one included, whose `prev_hash` is the genesis digest. A receipt carrying one without the other reads as a position in a chain nobody can walk, and the chain check now says so.
+
+**The specification names three levels and says which one is evidence.** Schema-valid means the document has the right shape and may carry nothing a reader can check. Complete means it also carries `tenant_id`, `sequence`, `prev_hash` and `signature`. Verified means a reader checked them against a trust root it did not get from the same party. A service that receives receipts may accept an incomplete one. No reader may report one as having passed.
+
 ## What is new in 0.1.14
 
 **A receipt can no longer be shown as proved while naming a position it does not hold.** The inclusion check folded the path a receipt carries and compared the result with the root, and never read the `leaf_index` and `tree_size` the receipt states, although it printed them back to you. So a record could reach the right root while claiming to sit somewhere else in the batch, and the reader repeated that claim beside the word `proved`. The checker now follows the exact sequence of turns a path to the stated position takes, so one position passes and every other fails, including a neighbour at the same depth, which shares the path's length and differs only in its order. Receipts written by `provaneo-recorder` are not affected: it builds its proofs with this same code and they were always consistent.

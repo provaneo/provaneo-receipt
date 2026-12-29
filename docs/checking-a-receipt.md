@@ -247,6 +247,14 @@ If you are calling this from a script, read the verdicts rather than the exit st
 alone. A check that could not run is reported as `not checked` and does not fail the run,
 so forgetting `--chain` gives you exit 0 on a receipt whose chain nobody looked at.
 
+What a missing signature does is the other way round, and the distinction is worth the
+sentence. A receipt with no `signature` member satisfies the format, and the schema cannot
+require one, because the signature is detached and the document the schema validates is the
+document about to be signed. But nothing attributes such a record to anybody, and nothing
+later can: signing it afterwards would change the bytes that were recorded. So the check
+reads `absent` and fails the run. The same goes for a receipt carrying a `sequence` with no
+`prev_hash`, which claims a place in a chain while withholding the link that holds it there.
+
 The checker makes no network call at any point. There is no HTTP client inside it, and
 nothing you check is sent anywhere.
 

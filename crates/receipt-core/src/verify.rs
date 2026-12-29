@@ -100,8 +100,10 @@ fn canonical(r: &Receipt) -> Check {
 
 fn signature(r: &Receipt, trust: Option<&keys::TrustRoot>) -> Check {
     let Some(sig) = r.signature() else {
-        return Check::new("signature", State::NotChecked, "absent")
-            .note("the receipt carries no signature member");
+        return Check::new("signature", State::Failed, "absent").note(
+            "the receipt carries no signature member, so nothing attributes it to anyone \
+             and no reader can ever establish who wrote it",
+        );
     };
     let field = |k: &str| sig.get(k).and_then(Value::as_str).unwrap_or("").to_string();
     let (alg, key_id, value, canon) = (
@@ -190,7 +192,30 @@ fn signature(r: &Receipt, trust: Option<&keys::TrustRoot>) -> Check {
     }
 }
 
+/// `sequence` and `prev_hash` are one claim in two halves: a place in a chain, and the link
+/// that holds it there. Section 6 of the specification gives every receipt both, the first
+/// one included, whose `prev_hash` is the genesis digest. A receipt carrying one without the
+/// other is therefore not a receipt with a field missing, it is a receipt that says it sits
+/// in a chain nobody can walk, and saying so is the whole point of reporting it.
+fn half_a_chain(r: &Receipt) -> Option<String> {
+    match (r.sequence(), r.prev_hash()) {
+        (Some(n), None) => Some(format!(
+            "the receipt claims sequence {n} and carries no prev_hash, so nothing links it to \
+             the receipt before it"
+        )),
+        (None, Some(_)) => Some(
+            "the receipt carries a prev_hash and no sequence, so there is no position for that \
+             link to hold"
+                .to_string(),
+        ),
+        _ => None,
+    }
+}
+
 fn chain(r: &Receipt, segment: Option<&[Receipt]>) -> Check {
+    if let Some(half) = half_a_chain(r) {
+        return Check::new("chain", State::Failed, "incomplete").note(half);
+    }
     let Some(segment) = segment else {
         return Check::new("chain", State::NotChecked, "not checked")
             .note("single receipt; pass --chain to verify a segment");

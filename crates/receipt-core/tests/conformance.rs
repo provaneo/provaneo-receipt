@@ -394,3 +394,51 @@ fn the_wrong_position_vector_is_refused() {
     assert_eq!(inclusion.verdict, "not proved", "{report:#?}");
     assert!(!report.passed(), "{report:#?}");
 }
+
+/// A receipt with no signature satisfies the schema, and the schema cannot require one: the
+/// signature is detached, so the document the schema validates is the document being signed.
+/// What must not happen is the reader treating that document as though it had passed. Until
+/// 0.1.14 the absent signature was reported as "not checked", which did not fail the run, so
+/// a script calling the checker read exit 0 on a record nothing attributes to anyone.
+#[test]
+fn a_receipt_with_no_signature_does_not_pass() {
+    let r = Receipt::from_json(&vectors("receipt/example-unsigned.json")).expect("receipt");
+    let report = verify::verify(&verify::Inputs {
+        receipt: &r,
+        trust_root: Some(&trust_root()),
+        segment: None,
+        checkpoint: None,
+    });
+    let signature = report
+        .checks
+        .iter()
+        .find(|c| c.name == "signature")
+        .expect("signature check");
+    assert_eq!(signature.verdict, "absent", "{report:#?}");
+    assert!(!report.passed(), "{report:#?}");
+}
+
+/// Half of a chain claim is worse than none: a position with no link to hold it there.
+#[test]
+fn a_position_with_no_link_to_hold_it_is_refused() {
+    let signed = vectors("receipt/example-signed.json");
+    for (drop, kept) in [("prev_hash", "sequence"), ("sequence", "prev_hash")] {
+        let mut value: serde_json::Value = serde_json::from_str(&signed).expect("json");
+        value.as_object_mut().expect("object").remove(drop);
+        assert!(value.get(kept).is_some(), "{kept} should still be there");
+        let r = Receipt::from_json(&value.to_string()).expect("receipt");
+        let report = verify::verify(&verify::Inputs {
+            receipt: &r,
+            trust_root: Some(&trust_root()),
+            segment: None,
+            checkpoint: None,
+        });
+        let chain = report
+            .checks
+            .iter()
+            .find(|c| c.name == "chain")
+            .expect("chain check");
+        assert_eq!(chain.verdict, "incomplete", "without {drop}: {report:#?}");
+        assert!(!report.passed(), "without {drop}: {report:#?}");
+    }
+}
