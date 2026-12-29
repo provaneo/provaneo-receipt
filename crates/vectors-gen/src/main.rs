@@ -156,6 +156,25 @@ fn main() {
     });
     write_json(out.join("anchor/checkpoint.json"), &checkpoint);
 
+    // The same checkpoint carrying a member no published reader models. A reader must
+    // canonicalise the document it was handed rather than its own rebuilding of the fields
+    // it knows, or the anchoring format can never gain a member: every existing checker
+    // would report a correctly signed checkpoint as one whose signature does not check out.
+    // Signed over the document including the extra member, which is what a witness would do.
+    let mut wider_body = checkpoint_body.clone();
+    wider_body["witness_region"] = json!("ap-south-1");
+    let wider_sig: Signature = log_key.sign(&jcs::canonicalize(&wider_body));
+    let mut wider = wider_body;
+    wider["signature"] = json!({
+        "alg": keys::ALG,
+        "key_id": LOG_KEY_ID,
+        "value": B64.encode(wider_sig.to_bytes()),
+    });
+    write_json(
+        out.join("anchor/checkpoint-with-an-extra-member.json"),
+        &wider,
+    );
+
     // Sign each receipt and attach its anchor. Signing and anchoring both happen after
     // the digest, which is why neither is inside the canonical form.
     let mut signed: Vec<Value> = Vec::new();

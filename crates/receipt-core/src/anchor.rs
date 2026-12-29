@@ -7,6 +7,7 @@
 
 use crate::digest;
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use sha2::{Digest as _, Sha256};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -24,7 +25,14 @@ pub struct InclusionProof {
     pub path: Vec<ProofStep>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+/// A checkpoint, and the document it arrived as.
+///
+/// `value` is kept because the signature covers the bytes the witness wrote, not our
+/// reading of them. Rebuilding the document from these fields loses a member this version
+/// does not model, and a lost member changes the canonical form, so a checkpoint that is
+/// correctly signed would be reported as one whose signature does not check out. The fields
+/// are for reading; `value` is what gets canonicalised.
+#[derive(Debug, Clone)]
 pub struct Checkpoint {
     pub schema: String,
     pub checkpoint_id: String,
@@ -35,6 +43,46 @@ pub struct Checkpoint {
     pub sequence_to: i64,
     pub timestamp: String,
     pub signature: CheckpointSignature,
+    pub value: Value,
+}
+
+#[derive(Deserialize)]
+struct CheckpointFields {
+    schema: String,
+    checkpoint_id: String,
+    log: String,
+    root: String,
+    tree_size: u64,
+    sequence_from: i64,
+    sequence_to: i64,
+    timestamp: String,
+    signature: CheckpointSignature,
+}
+
+impl<'de> Deserialize<'de> for Checkpoint {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let value = Value::deserialize(d)?;
+        let fields: CheckpointFields =
+            serde_json::from_value(value.clone()).map_err(serde::de::Error::custom)?;
+        Ok(Self {
+            schema: fields.schema,
+            checkpoint_id: fields.checkpoint_id,
+            log: fields.log,
+            root: fields.root,
+            tree_size: fields.tree_size,
+            sequence_from: fields.sequence_from,
+            sequence_to: fields.sequence_to,
+            timestamp: fields.timestamp,
+            signature: fields.signature,
+            value,
+        })
+    }
+}
+
+impl Serialize for Checkpoint {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        self.value.serialize(s)
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -310,15 +358,9 @@ pub fn gaps(checkpoints: &[Checkpoint]) -> Vec<Gap> {
 /// The same two halves as inclusion: the signature covers the canonical form of the
 /// checkpoint with its own `signature` member removed, and nothing else.
 pub fn signed_body(c: &Checkpoint) -> Vec<u8> {
-    let body = serde_json::json!({
-        "schema": c.schema,
-        "checkpoint_id": c.checkpoint_id,
-        "log": c.log,
-        "root": c.root,
-        "tree_size": c.tree_size,
-        "sequence_from": c.sequence_from,
-        "sequence_to": c.sequence_to,
-        "timestamp": c.timestamp,
-    });
+    let mut body = c.value.clone();
+    if let Some(members) = body.as_object_mut() {
+        members.remove("signature");
+    }
     crate::jcs::canonicalize(&body)
 }

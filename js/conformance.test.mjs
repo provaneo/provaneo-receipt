@@ -140,3 +140,14 @@ test("a position with no link to hold it is refused", async () => {
 
   assert.equal(halfAChain(source), null, "the published vector carries both halves");
 });
+
+// The JavaScript reader has always kept the document and removed only the detached member,
+// which is why it accepted this while the command line refused it. The vector exists so the
+// two cannot drift apart again without a test saying so.
+test("a checkpoint may carry a member this version does not model", async () => {
+  const wider = read("anchor/checkpoint-with-an-extra-member.json");
+  assert.ok(wider.witness_region, "the vector should carry the unmodelled member");
+  const result = await verifyInclusion(read("receipt/example-signed.json"), wider, logKey);
+  assert.equal(result.verdict, "proved");
+  assert.equal(result.state, "ok");
+});

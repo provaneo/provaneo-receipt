@@ -19,6 +19,12 @@ The same checks run in your browser at https://provaneo.com/verify/, and the Jav
 
 On any machine without an archive here, a Mac included, and on any ARM machine, `cargo build --release -p receipt-cli` produces the same checker from the same source.
 
+## What is new in 0.1.16
+
+**A checkpoint carrying a member this version does not model now checks out instead of being reported as forged.** The signature on a checkpoint covers the document the witness wrote. The checker was rebuilding that document from the eight fields it knows and checking the signature against its own rebuilding, so a checkpoint carrying anything else failed, and the line a reader saw said the checkpoint's signature does not check out, which points the finger at the witness. It now canonicalises the document as it arrived with only the `signature` member removed, which is what the specification always said and what the JavaScript reader has always done. The practical consequence: until this release the anchoring format could not gain a member without every published checker calling a correctly signed checkpoint forged. `vectors/anchor/checkpoint-with-an-extra-member.json` is the case, and all three readers, the command, the browser build and the JavaScript port, now answer it alike.
+
+Nothing else changes. A checkpoint whose signature really is wrong still fails, and so does one whose document has been edited after signing, which is the same thing said from the other side.
+
 ## What is new in 0.1.15
 
 **A receipt with no signature now fails the check instead of reporting its absence.** Until this release the checker printed `signature absent` and exited 0, so a person read the truth and a script read a pass. If you call `provaneo verify` from a script, or `provaneo-recorder verify`, which is this same reader, that is the change to know about: a record nothing attributes to anybody now exits 1. Nothing about the format has changed here. A receipt without a `signature` member is still a valid `receipt/v1` document, and the schema cannot require one, because the signature is detached and the document the schema validates is the document about to be signed. What that means is now said in the specification rather than left for a reader to work out: such a record is attributable to nobody, and no later step repairs it, since signing it afterwards would change the bytes that were recorded.

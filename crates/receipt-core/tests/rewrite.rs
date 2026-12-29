@@ -108,24 +108,34 @@ fn trust_root() -> keys::TrustRoot {
 fn witness(receipts: &[Receipt], checkpoint_id: &str, timestamp: &str) -> anchor::Checkpoint {
     let digests: Vec<[u8; 32]> = receipts.iter().map(Receipt::digest).collect();
     let root = digest::prefixed(&anchor::root(&digests).expect("a root"));
-    let mut c = anchor::Checkpoint {
-        schema: "checkpoint/v1".into(),
-        checkpoint_id: checkpoint_id.into(),
-        log: "test-log".into(),
-        root,
-        tree_size: receipts.len() as u64,
-        sequence_from: 0,
-        sequence_to: receipts.len() as i64 - 1,
-        timestamp: timestamp.into(),
-        signature: anchor::CheckpointSignature {
-            alg: keys::ALG.into(),
-            key_id: "test-log/2026".into(),
-            value: String::new(),
-        },
-    };
-    let value = sign(&key(&LOG_KEY), &anchor::signed_body(&c), "test-log/2026");
-    c.signature.value = value["value"].as_str().expect("a value").to_string();
-    c
+    // Built as a document and parsed back, the way a witness really works, so the bytes
+    // that get signed are the bytes a reader will be handed.
+    let mut document = serde_json::json!({
+        "schema": "checkpoint/v1",
+        "checkpoint_id": checkpoint_id,
+        "log": "test-log",
+        "root": root,
+        "tree_size": receipts.len() as u64,
+        "sequence_from": 0,
+        "sequence_to": receipts.len() as i64 - 1,
+        "timestamp": timestamp,
+    });
+    let signature = sign(
+        &key(&LOG_KEY),
+        &receipt_core::jcs::canonicalize(&document),
+        "test-log/2026",
+    );
+    document["signature"] = signature;
+    serde_json::from_value(document).expect("a checkpoint")
+}
+
+/// One member of a checkpoint changed, in the document, the way somebody tampering with one
+/// would have to do it. The struct's fields are a reading of the document; editing one would
+/// leave the signed bytes untouched and test nothing.
+fn edited(c: &anchor::Checkpoint, member: &str, to: serde_json::Value) -> anchor::Checkpoint {
+    let mut document = c.value.clone();
+    document[member] = to;
+    serde_json::from_value(document).expect("a checkpoint")
 }
 
 /// Attaches each receipt's anchor member, as the recorder does after a batch is witnessed.
@@ -274,8 +284,9 @@ fn an_unauthenticated_checkpoint_cannot_accuse_an_unanchored_receipt() {
     let honest = witness(&receipts, "ckpt_00000000", "2026-12-24T09:05:00.000Z");
 
     // A checkpoint naming a log the trust root does not carry. The range is the same.
-    let mut elsewhere = honest.clone();
-    elsewhere.log = "somebody-elses-log".into();
+    // Edited as a document and parsed back, because the signature covers the document: a
+    // forger changes the bytes, and changing our reading of them would prove nothing.
+    let elsewhere = edited(&honest, "log", serde_json::json!("somebody-elses-log"));
     let other_log = report(&receipts[2], &receipts, Some(&elsewhere));
     assert_eq!(verdict(&other_log, "inclusion"), "not yet anchored");
     assert!(other_log.passed());
@@ -285,8 +296,11 @@ fn an_unauthenticated_checkpoint_cannot_accuse_an_unanchored_receipt() {
         .any(|n| n.contains("could not be checked against a log in the trust root"))));
 
     // A checkpoint naming the right log, signed by nobody who holds that log's key.
-    let mut forged = honest;
-    forged.root = digest::prefixed(&[0x33; 32]);
+    let forged = edited(
+        &honest,
+        "root",
+        serde_json::json!(digest::prefixed(&[0x33; 32])),
+    );
     let unsigned = report(&receipts[2], &receipts, Some(&forged));
     assert_eq!(verdict(&unsigned, "inclusion"), "not yet anchored");
     assert!(unsigned.passed());

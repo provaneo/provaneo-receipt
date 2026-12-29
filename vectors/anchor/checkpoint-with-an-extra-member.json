@@ -1,0 +1,16 @@
+{
+  "checkpoint_id": "ckpt_00091422",
+  "log": "provaneo-test-log",
+  "root": "sha256:3b8076ba002d65656b8543cd111b2bc0adf621504c331f6292521663b52eaf21",
+  "schema": "checkpoint/v1",
+  "sequence_from": 418820,
+  "sequence_to": 418824,
+  "signature": {
+    "alg": "ecdsa-p256-sha256",
+    "key_id": "provaneo-test-log/2026",
+    "value": "Vtzsck4JNT+7anADoGAYnCL8F7WmnPBajsKMdLW1paU+d/A1jhxbU47p7p/t0lytHz7yQ+EZ1hCTRBxm5DNL5w=="
+  },
+  "timestamp": "2026-12-20T16:42:51.004Z",
+  "tree_size": 5,
+  "witness_region": "ap-south-1"
+}

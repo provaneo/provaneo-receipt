@@ -442,3 +442,35 @@ fn a_position_with_no_link_to_hold_it_is_refused() {
         assert!(!report.passed(), "without {drop}: {report:#?}");
     }
 }
+
+/// A checkpoint carrying a member no published reader models, signed over the document it
+/// really is. Until 0.1.15 the reader rebuilt the signed bytes from the eight fields it
+/// knows and reported this correctly signed checkpoint as one whose signature does not
+/// check out, which sends a reader to suspect the witness. A detached signature covers the
+/// bytes somebody else wrote, so the only safe thing to canonicalise is the document as it
+/// arrived, less what the rule says is detached. Without this, the anchoring format could
+/// never gain a member.
+#[test]
+fn a_checkpoint_may_carry_a_member_this_version_does_not_model() {
+    let r = Receipt::from_json(&vectors("receipt/example-signed.json")).expect("receipt");
+    let wider: anchor::Checkpoint =
+        serde_json::from_str(&vectors("anchor/checkpoint-with-an-extra-member.json"))
+            .expect("checkpoint");
+    assert!(
+        wider.value.get("witness_region").is_some(),
+        "the vector should carry the unmodelled member"
+    );
+    let report = verify::verify(&verify::Inputs {
+        receipt: &r,
+        trust_root: Some(&trust_root()),
+        segment: None,
+        checkpoint: Some(&wider),
+    });
+    let inclusion = report
+        .checks
+        .iter()
+        .find(|c| c.name == "inclusion")
+        .expect("inclusion check");
+    assert_eq!(inclusion.verdict, "proved", "{report:#?}");
+    assert!(report.passed(), "{report:#?}");
+}
