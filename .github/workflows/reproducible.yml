@@ -47,7 +47,7 @@ jobs:
           - { name: windows-first,  where: short, os: windows-2025, target: x86_64-pc-windows-msvc,    path: /c/short }
           - { name: windows-second, where: long,  os: windows-2025, target: x86_64-pc-windows-msvc,    path: /c/a/considerably/longer/second/path }
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
       # No toolchain action: rust-toolchain.toml pins the version and the targets, and
       # rustup honours it. The pin is the claim's foundation, so the build must not be
@@ -85,7 +85,7 @@ jobs:
           mkdir -p "$ws/out"
           cp "$bin" "$ws/out/${{ matrix.name }}"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: reproducible-${{ matrix.name }}
           path: out/
@@ -98,7 +98,7 @@ jobs:
     needs: build
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           path: in
           merge-multiple: true

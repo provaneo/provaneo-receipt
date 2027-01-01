@@ -6,11 +6,17 @@ on:
   pull_request:
   workflow_dispatch:
 
+# The default token this workflow is handed would otherwise be whatever the organisation's
+# default is, which on a push to main can be write. Nothing here needs to write anything:
+# a job that needs more says so itself, and a job-level block overrides this one.
+permissions:
+  contents: read
+
 jobs:
   rust:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - run: cargo fmt --check
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test
@@ -100,8 +106,8 @@ jobs:
       contents: read
       pull-requests: write
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/dependency-review-action@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/dependency-review-action@2031cfc080254a8a887f58cffee85186f0e49e48 # v4 (a branch, not a tag)
         with:
           fail-on-severity: moderate
           # This project ships a binary under Apache-2.0, so a reciprocal licence in the
@@ -119,8 +125,8 @@ jobs:
   javascript:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
       - run: node --test js/*.test.mjs
@@ -148,8 +154,8 @@ jobs:
     # refused and named the difference.
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
       - run: rustup target add wasm32-unknown-unknown
@@ -176,15 +182,22 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
       # libFuzzer needs a nightly compiler and its sanitiser runtime. Nothing that is
       # released is built this way: the fuzz crate is its own workspace, so the
       # ordinary build never touches it. Every cargo call here says +nightly out loud,
       # because rust-toolchain.toml pins this repository to a release toolchain and
       # would otherwise win.
-      - uses: dtolnay/rust-toolchain@nightly
-      - uses: taiki-e/install-action@v2
+      # Pinned to a commit, which means the toolchain has to be named here: this action
+      # takes it from the REF it was called by, so @nightly supplied it and a commit id
+      # supplies nothing. Pinned without this input the action fails outright with
+      # "'toolchain' is a required input". The pin fixes the action's code, not the
+      # toolchain: nightly still moves, and this step still installs whatever it is today.
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # nightly branch at the time of pinning
+        with:
+          toolchain: nightly
+      - uses: taiki-e/install-action@3e258e9f8bebcb4a8b78db183a4c155b8469827b # v2
         with:
           tool: cargo-fuzz
 
@@ -219,7 +232,7 @@ jobs:
         # The input is the finding. Without it the log says a target crashed and
         # nothing can be reproduced or turned into a regression vector.
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: fuzz-failures
           path: fuzz/artifacts/
@@ -231,7 +244,7 @@ jobs:
     # and this job is what makes that visible rather than quiet.
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - run: cargo run --bin make-vectors
       # `git diff` sees changes to files git already tracks and says nothing about a
       # file the generator has just invented, so a NEW vector could appear in a run and
@@ -243,7 +256,7 @@ jobs:
         # next person to recreate them before they can look. They are small, and a
         # deliberate change to the format needs them in hand to be committed.
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: regenerated-vectors
           path: vectors/

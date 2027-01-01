@@ -51,7 +51,7 @@ jobs:
           - { name: Amazon Linux 2023 (glibc 2.34), image: "amazonlinux:2023" }
           - { name: Alpine 3.21 (musl), image: "alpine:3.21" }
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
       - name: Take the published download
         run: tests/other-systems/fetch-release.sh "${{ inputs.tag }}" linux-x86_64 kit provaneo
