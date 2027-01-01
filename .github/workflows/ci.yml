@@ -189,7 +189,14 @@ jobs:
       # ordinary build never touches it. Every cargo call here says +nightly out loud,
       # because rust-toolchain.toml pins this repository to a release toolchain and
       # would otherwise win.
-      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # the action's nightly branch; it still installs the current nightly toolchain
+      # Pinned to a commit, which means the toolchain has to be named here: this action
+      # takes it from the REF it was called by, so @nightly supplied it and a commit id
+      # supplies nothing. Pinned without this input the action fails outright with
+      # "'toolchain' is a required input". The pin fixes the action's code, not the
+      # toolchain: nightly still moves, and this step still installs whatever it is today.
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # nightly branch at the time of pinning
+        with:
+          toolchain: nightly
       - uses: taiki-e/install-action@3e258e9f8bebcb4a8b78db183a4c155b8469827b # v2
         with:
           tool: cargo-fuzz
