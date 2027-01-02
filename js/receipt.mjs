@@ -116,6 +116,18 @@ export function halfAChain(receipt) {
   if (!hasSequence && hasPrev) {
     return "the receipt carries a prev_hash and no sequence, so there is no position for that link to hold";
   }
+  // A link that cannot be a digest holds nothing. Section 4 rejects the abbreviated form
+  // outright, and withholding the link by writing one is not a better position than
+  // omitting the member, so it does not report better. Parsed here rather than only when a
+  // segment is supplied, because otherwise a single receipt carrying gibberish reads as
+  // "not checked".
+  if (hasSequence && hasPrev) {
+    try {
+      parseDigest(receipt.prev_hash);
+    } catch (e) {
+      return `the receipt claims sequence ${receipt.sequence} and its prev_hash is not a digest, so nothing links it to the receipt before it: ${e.message}`;
+    }
+  }
   return null;
 }
 
