@@ -9,8 +9,9 @@ to discover.
 
 ## What is claimed, download by download
 
-There are two downloads and the answer is not the same for both. It was measured for
-each rather than stated for the pair.
+There are four downloads and the answer is not the same for all of them. It was measured
+for each rather than stated for the set, and two of the four have not been measured at
+all.
 
 **`provaneo-vX.Y.Z-linux-x86_64.tar.gz` — no published download rebuilds to the same
 bytes, so nothing is claimed for it today.** For the current release, v0.1.13, the binary
@@ -35,6 +36,16 @@ it ran. It says nothing about the source and we cannot remove it from here. The
 comparison still runs on every release and reports, so if that ever changes we will see
 it; until then this page claims nothing for the Windows download, and you should not
 read the Linux claim as covering it.
+
+**`provaneo-vX.Y.Z-linux-arm64.tar.gz` and `provaneo-vX.Y.Z-windows-arm64.zip` — nothing
+is claimed for either, because nothing has been measured for either.** These two archives
+were added after the measurements above were taken. No rebuild of either has been
+compared with a published download, and the rebuild comparison in
+`.github/workflows/reproducible.yml` does not cover them. Do not read the x86_64
+paragraphs as covering the arm64 archive beside them: the Linux claim is about the Linux
+x86_64 download and the Windows paragraph is about the Windows x86_64 download, and
+neither says anything about an arm64 file. This paragraph changes when somebody measures
+them, and not before.
 
 ## Also not claimed
 
@@ -75,8 +86,12 @@ Three parts of that are not decoration:
 
 - **`--locked`** builds the dependency versions in `Cargo.lock` rather than resolving
   fresh ones. Without it you are building something else.
-- **`--target x86_64-unknown-linux-musl`** is what the release ships: one Linux binary
-  that carries its own C library and starts on Alpine as well as on glibc systems.
+- **`--target x86_64-unknown-linux-musl`** is what the x86_64 Linux release ships: one
+  Linux binary that carries its own C library and starts on Alpine as well as on glibc
+  systems. The arm64 Linux archive is built the same way against
+  `aarch64-unknown-linux-musl`, and the method above will rebuild it if you substitute
+  that triple throughout — but see above: nothing has been measured for it, so a digest
+  that matches or differs proves nothing either way yet.
 - **The two `--remap-path-prefix` flags are part of the digest.** Measured on
   24 December 2026 at one commit: with them the binary is `cad1ba7d…`, without them
   `30236b6c…`, and with cargo's `trim-paths` instead of them `d16060c3…`. Three methods,

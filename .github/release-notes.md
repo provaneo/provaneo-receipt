@@ -1,6 +1,8 @@
-The checker for `receipt/v1`, built from this tag for Linux and Windows.
+The checker for `receipt/v1`, built from this tag for Linux and Windows, x86_64 and arm64 of each.
 
 **There is no Mac download in this release.** GitHub gave this organisation no macOS machine when v0.1.8 was built: the job waited fifteen minutes without starting and was killed, twice, so nothing at all was published under that tag. Rather than hold the release until a machine appears, the macOS leg is removed and this release carries the two archives it can actually build. v0.1.7 is the last release with Mac archives, and on a Mac `cargo build --release -p receipt-cli` produces the same checker from this same source. The Mac downloads return when there is a machine to build them on.
+
+**The two ARM downloads are new.** `linux-arm64.tar.gz` and `windows-arm64.zip` appear from this release onwards and are not on any release already published; if you are reading the notes of an earlier tag, that release carries the two x86_64 archives only. Both are built natively on ARM machines rather than cross-built, and the release run checks each one against the published vectors on the architecture it ships for before packaging it. Nothing is claimed about rebuilding either to the same bytes: `docs/reproducing-a-release.md` says so in those words, and the rebuild comparison does not cover them.
 
 Each archive carries the binary, the specification, the licence and the conformance vectors, so the first thing you can do after unpacking is check a receipt:
 
@@ -17,7 +19,7 @@ The binaries are not code-signed, so Windows will warn that the publisher is unk
 
 The same checks run in your browser at https://provaneo.com/verify/, and the JavaScript implementation under `js/` needs nothing but Node.
 
-On any machine without an archive here, a Mac included, and on any ARM machine, `cargo build --release -p receipt-cli` produces the same checker from the same source.
+On any machine without an archive here, a Mac included, `cargo build --release -p receipt-cli` produces the same checker from the same source.
 
 ## What is new in 0.1.16
 

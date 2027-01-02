@@ -1,6 +1,14 @@
 # Runs the published reader, on the systems people run, against this repository's own
 # published vectors. Nothing here builds from source: the question is whether the download
 # somebody takes today starts and gives the right answers where they put it.
+#
+# THE arm64 ARCHIVES ARE DELIBERATELY NOT TESTED HERE, and it is not an oversight. Every
+# distribution image below is x86_64, so handing one an arm64 binary fails on the
+# architecture before the C library is ever reached — and the C library is the only thing
+# this job tests. A leg that cannot fail for the reason the job exists for is worse than
+# no leg: it would report green on the arm64 downloads while having established nothing
+# about them. Covering them properly means arm64 images for these eight systems, which is
+# a different job from this one.
 name: other systems
 
 on:

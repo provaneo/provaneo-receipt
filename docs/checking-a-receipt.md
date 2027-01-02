@@ -37,16 +37,27 @@ version, such as `v0.1.5`:
 
 | Your system | The file |
 | --- | --- |
-| Windows | `provaneo-vX.Y.Z-windows-x86_64.zip` |
-| Linux | `provaneo-vX.Y.Z-linux-x86_64.tar.gz` |
+| Windows, Intel or AMD | `provaneo-vX.Y.Z-windows-x86_64.zip` |
+| Windows on ARM | `provaneo-vX.Y.Z-windows-arm64.zip` |
+| Linux, Intel or AMD | `provaneo-vX.Y.Z-linux-x86_64.tar.gz` |
+| Linux on ARM | `provaneo-vX.Y.Z-linux-arm64.tar.gz` |
 | Mac, either kind | No download in the current release. Build it from source, below. |
+
+The two ARM downloads appear on releases tagged after they were added, and are not on
+releases already published. If the page you are looking at has only the two x86_64
+files, it predates them: take a later release, or build from source.
+
+If you are not sure which Windows you have, open Settings, then System, then About:
+"System type" says either `x64-based processor` or `ARM-based processor`. On Linux,
+`uname -m` prints `x86_64` or `aarch64`.
 
 Each archive holds the checker, the specification, the licence, and a folder of sample
 receipts to check. Nothing else, and nothing that runs on its own.
 
 `SHA256SUMS` on the same page lists the fingerprint of every file, if you want to confirm
 that what you downloaded is what was published. On Windows,
-`Get-FileHash .\provaneo-vX.Y.Z-windows-x86_64.zip` prints it; on macOS and Linux,
+`Get-FileHash .\provaneo-vX.Y.Z-windows-x86_64.zip` prints it, with the name of the
+file you actually took; on macOS and Linux,
 `shasum -a 256 <file>`. Compare it with the line in `SHA256SUMS`. This is optional.
 
 A matching fingerprint says the file is intact. It does not say we published it: anyone
@@ -99,7 +110,8 @@ them. Skip to section 4.
 - **Windows**: right-click the file, choose Extract All, and pick a folder you can find
   again.
 - **macOS**: double-click the file. A folder appears beside it.
-- **Linux**: `tar -xzf provaneo-vX.Y.Z-linux-x86_64.tar.gz`
+- **Linux**: `tar -xzf provaneo-vX.Y.Z-linux-x86_64.tar.gz`, or
+  `tar -xzf provaneo-vX.Y.Z-linux-arm64.tar.gz` on an ARM machine.
 
 ## 3. Open a terminal in that folder
 

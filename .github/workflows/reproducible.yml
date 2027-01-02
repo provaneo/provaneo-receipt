@@ -14,6 +14,15 @@
 # The Linux comparison FAILS on a difference. The Windows one reports and does not,
 # because it has not been watched passing yet and a claim nobody has tested is not a
 # claim; it becomes binding when it has.
+#
+# THE arm64 ARCHIVES ARE DELIBERATELY NOT COMPARED HERE. This job supports a claim that
+# the repository currently DEFERS even for the two x86_64 archives it does cover: no
+# published download rebuilds to the same bytes. Extending it to two archives for which
+# nothing whatever has been measured would be backwards — it would add legs to a job whose
+# existing legs are not yet carrying their claim. docs/reproducing-a-release.md says in as
+# many words that nothing is claimed for either arm64 archive. Add them here when the
+# rebuild work is live again and the x86_64 claim has been earned back, and change that
+# page in the same commit.
 name: reproducible
 
 # BY HAND ONLY, AND LEAVE IT THAT WAY UNTIL THE CLAIM IS EARNED BACK.

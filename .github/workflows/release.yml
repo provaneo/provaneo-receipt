@@ -12,11 +12,26 @@ permissions:
 # name that follows provaneo-<version>-. The publish job counts them before it writes
 # SHA256SUMS and fails if one is absent, so a leg that dies quietly cannot leave a
 # smaller release that still looks perfectly consistent. Adding a build leg means
-# adding its archive here, and this is the only place the names are listed.
+# adding its archive here.
+#
+# This is the only place the names are listed FOR THE MACHINE, and the comment that
+# used to say it was the only place at all was wrong: five pages spell the archive
+# names out for a reader, and nothing checks any of them against this list. They were
+# found by hand and are named here so the next person does not repeat the hunt.
+#
+#  - docs/checking-a-receipt.md, the download table
+#  - docs/checking-a-receipt.md, the Get-FileHash and tar command examples
+#  - README.md, under "Getting the checker"
+#  - .github/release-notes.md, the first line and the build-from-source paragraph
+#  - docs/reproducing-a-release.md, the per-archive claims
+#
+# Change them in the same commit as this list.
 env:
   EXPECTED_ARCHIVES: |
     linux-x86_64.tar.gz
+    linux-arm64.tar.gz
     windows-x86_64.zip
+    windows-arm64.zip
 
 jobs:
   build:
@@ -44,6 +59,23 @@ jobs:
             # floating toolchain by another route.
             os: ubuntu-24.04
             target: x86_64-unknown-linux-musl
+          # The arm64 pair, added because the recorder has shipped arm64 for several
+          # releases while the checker had not: a Windows-on-ARM or arm64 Linux machine
+          # could install the thing that writes receipts and had nothing to read them
+          # with, and the checker is on no package registry, so these archives are its
+          # only distribution. Taken from provaneo-recorder's own release.yml, which has
+          # published this exact pair through real releases.
+          #
+          # Built NATIVELY rather than cross-built, on arm64 runners, because the two
+          # steps below run the binary against the published vectors. A cross-built
+          # archive would be checksummed and signed without anything ever having run it,
+          # which is the macOS situation this repository decided against.
+          #
+          # These archives appear from the first release tagged after this commit. They
+          # are not on any release already published.
+          - name: linux-arm64
+            os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-musl
           # THERE IS NO macOS LEG IN THIS RELEASE, and the reason is machines rather
           # than code. On 24 December 2026 the v0.1.8 release asked for macos-26-intel
           # twice: the first request sat fifteen minutes and one second and was killed
@@ -71,6 +103,9 @@ jobs:
           - name: windows-x86_64
             os: windows-2025
             target: x86_64-pc-windows-msvc
+          - name: windows-arm64
+            os: windows-11-arm
+            target: aarch64-pc-windows-msvc
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
@@ -126,6 +161,11 @@ jobs:
         env:
           CC_x86_64_unknown_linux_musl: musl-gcc
           CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER: musl-gcc
+          # The arm64 runner installs the same musl-tools package, which puts musl-gcc
+          # on the path as the native compiler for that machine. Both pairs are set
+          # unconditionally; cargo reads only the one matching the target it is given.
+          CC_aarch64_unknown_linux_musl: musl-gcc
+          CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER: musl-gcc
         run: |
           # These two flags keep a builder's home directory and working path out of the
           # binary. They are ALSO part of the published digest: measured on 24 December

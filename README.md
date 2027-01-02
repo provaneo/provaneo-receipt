@@ -169,8 +169,14 @@ format rather than a convention.
 
 ## Getting the checker
 
-Binaries for Linux x86_64 and Windows x86_64 are on the releases page, each archive
-carrying the checker, the specification, the licence and the vectors.
+Binaries for Linux and Windows are on the releases page, x86_64 and arm64 of each, every
+archive carrying the checker, the specification, the licence and the vectors. The arm64
+pair appears on releases tagged after it was added and is not on releases already
+published, so a release page showing only the two x86_64 files predates it.
+
+The recorder has shipped arm64 for several releases. Until the pair above, a machine that
+could run the recorder could not always run the checker that reads what it wrote, which is
+the gap this closes.
 
 **There is no Mac download in the current release, and the reason is machines rather than
 code.** GitHub gave this organisation no macOS machine when 0.1.8 was built: the job
@@ -179,7 +185,7 @@ all under that tag. The macOS leg is removed rather than left to decide each rel
 chance, and it returns when there is a runner to put it on. v0.1.7 is the last release
 carrying Mac archives.
 
-On a Mac, on an ARM machine, or anywhere else without an archive on that page:
+On a Mac, or anywhere else without an archive on that page:
 
 ```
 cargo build --release -p receipt-cli
