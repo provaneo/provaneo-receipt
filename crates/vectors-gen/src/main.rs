@@ -188,10 +188,13 @@ fn main() {
             "value": B64.encode(sig.to_bytes()),
             "canonicalization": keys::CANONICALIZATION,
         });
+        // No `entry_type`. Section 7 gives it only where the checkpoint has been
+        // mirrored to a public transparency log, and this one is countersigned by a
+        // witness and mirrored nowhere, so a value here would name a publication that
+        // has not taken place.
         r["anchor"] = json!({
             "checkpoint_id": "ckpt_00091422",
             "log": "provaneo-test-log",
-            "entry_type": "dsse",
             "index": 8_841_203,
             "inclusion_proof": serde_json::to_value(&proof).expect("proof serialises"),
             "logged_at": "2026-12-20T16:42:51.004Z",
