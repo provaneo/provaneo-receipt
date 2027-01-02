@@ -8,8 +8,17 @@
 # other. docs/reproducing-a-release.md says the same to a reader.
 #
 # Raising it is a deliberate change: the digests in that document change with it.
+#
+# Every target a release leg builds is listed below, and release.yml asserts after
+# `rustup target add` that the pinned toolchain really carries the one it is about to
+# build. A leg added to that matrix without its target here fails at that step.
 [toolchain]
 channel = "1.101.0"
 profile = "minimal"
 components = ["rustfmt", "clippy"]
-targets = ["x86_64-unknown-linux-musl", "x86_64-pc-windows-msvc"]
+targets = [
+  "x86_64-unknown-linux-musl",
+  "aarch64-unknown-linux-musl",
+  "x86_64-pc-windows-msvc",
+  "aarch64-pc-windows-msvc",
+]
