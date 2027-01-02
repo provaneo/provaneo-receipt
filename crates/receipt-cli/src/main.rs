@@ -202,8 +202,42 @@ fn read(path: &str) -> Result<String, String> {
     fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))
 }
 
+/// A file holding one receipt, written either way round.
+///
+/// The recorder writes `receipts.jsonl`, one receipt a line. `--chain` has always taken
+/// that shape — `read_segment` says so in as many words — while the positional argument
+/// did not, so pointing the reader at the file the recorder actually wrote failed with
+/// `trailing characters at line 2 column 1`. That names the symptom and not the cause,
+/// and no page in either repository said how to get a single receipt out of the file, so
+/// the sentence this product rests on, that anyone can check a receipt offline, ended at
+/// a parse error for anybody who had not already solved it.
+///
+/// A file holding ONE receipt now reads whichever way it is written. A file holding
+/// several is still refused, deliberately: silently checking one of them and reporting on
+/// it would answer a question the reader did not ask, and which one it picked would be
+/// invisible in the output. The refusal says how many are there and what to do with them.
 fn read_receipt(path: &str) -> Result<Receipt, String> {
-    Receipt::from_json(&read(path)?).map_err(|e| format!("{path}: {e}"))
+    let text = read(path)?;
+    match Receipt::from_json(&text) {
+        Ok(receipt) => Ok(receipt),
+        // Kept, and reported if the fallback finds nothing better: a file that is simply
+        // malformed must still fail with the reason it is malformed.
+        Err(as_one_document) => match receipt::parse_segment(&text) {
+            Ok(mut receipts) if receipts.len() == 1 => Ok(receipts.remove(0)),
+            Ok(receipts) if receipts.len() > 1 => Err(format!(
+                "{path}: this holds {n} receipts, one a line, and verify checks one of \
+                 them against the rest. Take the last one out, then check it with the \
+                 whole file as its chain:\n\
+                 \n    PowerShell:  Get-Content {path} -Tail 1 | \
+                 Out-File -Encoding utf8 receipt.json\n\
+                 \n    shell:       tail -n 1 {path} > receipt.json\n\
+                 \nthen: provaneo verify receipt.json --trust-root trust-root.json \
+                 --chain {path}",
+                n = receipts.len()
+            )),
+            _ => Err(format!("{path}: {as_one_document}")),
+        },
+    }
 }
 
 fn read_trust_root(path: &str) -> Result<keys::TrustRoot, String> {
