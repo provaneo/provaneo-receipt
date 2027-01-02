@@ -258,6 +258,16 @@ whoever assembled them, and a log key read from a trust root the tenant publishe
 tenant's claim about whose key it is. Taking both from the log is what makes the check a
 question the key holder cannot answer, which is the only reason the anchor exists.
 
+What a witness is not is part of the format rather than a footnote to it, and the format
+does not assume an honest one. A witness is a party the signing key holder does not
+control; it is not for that reason independent, an outside party, or a public log, and a
+checkpoint says a root was shown to that witness rather than shown to the world. The
+witness Provaneo runs is ours, which is a limit a reader is owed plainly: a reader of one
+of its checkpoints is trusting it not to have signed two histories under one log name.
+[provaneo-witness](https://github.com/provaneo/provaneo-witness), under "What it is not",
+is the whole of that limit, and a deployment whose only witness is its operator's own
+should say so to whoever reads its receipts.
+
 Where a checkpoint covers a receipt's sequence number and the copy of that receipt in
 front of the reader carries no `anchor` member, that is a failure and not a receipt
 awaiting its anchor. A receipt the log has covered cannot stop being covered, so the
