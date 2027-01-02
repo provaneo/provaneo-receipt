@@ -213,7 +213,7 @@ has been truncated at the tip is settled by the anchor, not by the chain.
 ## 7. Anchor
 
 Receipts are anchored in batches. A batch is hashed into a Merkle tree, the root is put
-into a signed checkpoint, and the checkpoint is written to a transparency log. The
+into a signed checkpoint, and the checkpoint is countersigned by a witness. The
 default batch is the earlier of one thousand receipts or sixty seconds.
 
 Batches rather than individual entries, for two reasons. A public log is a public good
@@ -316,7 +316,7 @@ than converted, because the conversion is where a verifier acquires a timezone d
 and stops being simple.
 
 The `logs` array may carry more than one entry, so that a tenant running its own
-transparency log is a trust root entry rather than a format change.
+witness is a trust root entry rather than a format change.
 
 ## 9. Verification
 

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://provaneo.com/schema/trust-root-v1.schema.json",
   "title": "trust-root/v1",
-  "description": "The published list of signing keys and their epochs, and of the transparency logs in use. The one document a verifier needs, and the only thing it ever fetches. It is not itself signed: it is trusted because of where it was obtained, not because of anything inside it.",
+  "description": "The published list of signing keys and their epochs, and of the witnesses in use. The one document a verifier needs, and the only thing it ever fetches. It is not itself signed: it is trusted because of where it was obtained, not because of anything inside it.",
   "type": "object",
   "required": ["schema", "issued_at"],
   "additionalProperties": true,
@@ -32,7 +32,7 @@
     },
     "logs": {
       "type": "array",
-      "description": "Transparency logs whose checkpoints a verifier will accept. Adding a log is a trust root entry rather than a format change.",
+      "description": "The witnesses whose checkpoints a verifier will accept. Adding one is a trust root entry rather than a format change. Naming a witness here says nothing about who operates it.",
       "items": {
         "type": "object",
         "required": ["log", "alg", "public_key"],

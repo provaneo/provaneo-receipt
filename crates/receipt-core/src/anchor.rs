@@ -1,6 +1,6 @@
 //! Anchoring: a batch of receipts is hashed into a Merkle tree, the root is signed as a
-//! checkpoint, and the checkpoint goes to a transparency log. Nothing identifying
-//! leaves the tenant.
+//! checkpoint, and the checkpoint is countersigned by a witness. Nothing leaves the
+//! tenant beyond the log name the tenant chose.
 //!
 //! Hashing follows RFC 6962, so an implementer has a published reference rather than
 //! our description: leaves are prefixed with a zero byte and internal nodes with a one.
