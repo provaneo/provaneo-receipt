@@ -49,7 +49,18 @@ const FIRST_SEQUENCE: i64 = 418_820;
 
 fn main() {
     let out = Path::new("vectors");
-    for dir in ["keys", "receipt", "chain", "anchor", "canonical"] {
+    for dir in [
+        "keys",
+        "receipt",
+        // Receipts the published schema REJECTS, kept apart so that the schema check can
+        // validate everything under `receipt/` and assert that everything under this
+        // directory fails. A vector that both readers must refuse does not belong in the
+        // set a reader is shown as well formed.
+        "receipt/invalid",
+        "chain",
+        "anchor",
+        "canonical",
+    ] {
         fs::create_dir_all(out.join(dir)).expect("create vectors directory");
     }
 
@@ -248,7 +259,7 @@ fn main() {
         "canonicalization": keys::CANONICALIZATION,
     });
     write_json(
-        out.join("receipt/example-malformed-prev-hash.json"),
+        out.join("receipt/invalid/example-malformed-prev-hash.json"),
         &malformed,
     );
 
