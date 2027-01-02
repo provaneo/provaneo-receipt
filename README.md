@@ -141,9 +141,12 @@ signature is a question about a key, and the holder of that key can answer it ei
 Someone who holds the signing key can edit a receipt, sign it again, recompute every
 `prev_hash` after it and sign the rest, and the canonical form, the signature and the
 chain all pass, because the key answered all three. Only the anchor asks a question the
-key holder cannot answer, because the root was countersigned by somebody else before the
-edit was made. An unanchored receipt tells you what the key holder says; the reader prints
-`not yet anchored` rather than letting that pass as silence.
+key holder cannot answer, because the root was countersigned by a witness, a party that
+key holder does not control, before the edit was made. Not controlling it is the whole of
+what a witness is: it does not make the witness independent, an outside party or a public
+log, and the one Provaneo runs is ours. An unanchored receipt tells you what the key
+holder says; the reader prints `not yet anchored` rather than letting that pass as
+silence.
 
 ## What is here
 
