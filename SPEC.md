@@ -381,7 +381,7 @@ An implementation conforms when it reproduces the published vectors in
 `vectors/`, which cover canonicalisation edge cases, Unicode including the same text
 composed and decomposed, number formatting, signature verification, a signature made with
 a key belonging to another tenant, chain linkage, a chain with a gap, a chain edited after
-issue, and inclusion against a signed checkpoint. The vectors carry a published test key on purpose,
+issue, a `prev_hash` that is not a digest, and inclusion against a signed checkpoint. The vectors carry a published test key on purpose,
 so that a third party can verify without being given anything.
 
 Two implementations are published here, one in Rust and one in JavaScript, and both run

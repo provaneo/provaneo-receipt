@@ -11,8 +11,11 @@ that was issued. You are about to run the checker. You do not need the recorder 
 a signed sample receipt comes with it.
 
 The sample you are about to check says this, in plain words: an agent called `refund-bot`,
-acting for a named person at a company, refunded 142.50 USD against a payment on a support
-ticket. A policy rule should have stopped it for exceeding that person's daily refund
+acting for a named person at a company, refunded an amount in the 100-500 bucket against a
+payment on a support ticket. The receipt holds that bucket and a fingerprint of the
+arguments rather than the amount; 142.50 USD is in `vectors/inputs/params.json`, the file
+the fingerprint is taken over, which is published so every hash in the samples can be
+recomputed. A policy rule should have stopped it for exceeding that person's daily refund
 limit, and the refund went through anyway because the policy was only watching, not
 enforcing. That is the kind of thing a receipt is for.
 
@@ -155,6 +158,7 @@ Four checks, each with its own verdict, and two closing lines.
 | `signature valid` | The record is the one the recorder issued, it has not changed since, and the key that signed it was valid at the time. |
 | `chain contiguous` | The run of records you supplied is unbroken, and this record is one of them. |
 | `inclusion proved` | The record was in the log no later than the checkpoint that covers it, which is what fixes when it existed. |
+| `inclusion root recomputed` | The proof inside the receipt folds up to the root it names, and you did not supply the checkpoint carrying that root, so nobody has checked who signed it. This is what you get without `--checkpoint`. It is half of inclusion: the arithmetic holds, and the statement it rests on is unchecked. |
 | `inclusion not yet anchored` | No checkpoint covers this record yet. Everything above this line is a question about the signing key, so whoever holds that key could have rewritten this record and signed it again, and nothing here would show it. |
 | `inclusion anchor removed` | A checkpoint you supplied covers this record's position, its own signature checks out against the log, and the copy in front of you carries no anchor. A record the log has covered cannot stop being covered, so the absence is the finding. A checkpoint the reader cannot authenticate never produces this line: the record reads as not yet anchored instead. |
 
