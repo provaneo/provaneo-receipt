@@ -70,8 +70,11 @@ you can see the whole thing work before you record anything of your own.
 
 Download the checker from the [releases page](https://github.com/provaneo/provaneo-receipt/releases),
 unpack it, and check the receipt that comes with it. In plain words that receipt says: an
-agent called `refund-bot`, acting for a named person, refunded 142.50 USD on a support
-ticket, against a policy rule that should have stopped it and was only watching.
+agent called `refund-bot`, acting for a named person, refunded an amount in the 100-500
+bucket on a support ticket, against a policy rule that should have stopped it and was only
+watching. The figure itself is not in the receipt, which carries the bucket and a
+fingerprint of the arguments; `vectors/inputs/params.json`, the file that fingerprint is
+taken over, is where 142.50 USD is written down.
 
 ```
 ./provaneo verify vectors/receipt/example-signed.json \
@@ -221,8 +224,12 @@ for field.
 
 The vectors regenerate identically on every machine: the keys are fixed constants and
 signing follows RFC 6979, so a regeneration that changes a byte is a change in the
-format, and the diff says so. The three samples that fail on purpose are
-`example-bad-signature.json`, `segment-tampered.json` and `segment-gap.json`.
+format, and the diff says so. The samples that fail on purpose are every receipt under
+`vectors/receipt/` except `example-signed.json` — `example-edited.json`,
+`example-bad-signature.json`, `example-unsigned.json`,
+`example-malformed-prev-hash.json`, `example-wrong-position.json` and
+`example-wrong-tenant.json` — together with `segment-tampered.json` and
+`segment-gap.json`. Each exits 1.
 
 ## Contributing
 
