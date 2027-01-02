@@ -141,6 +141,19 @@ test("a position with no link to hold it is refused", async () => {
   assert.equal(halfAChain(source), null, "the published vector carries both halves");
 });
 
+// A link that cannot be a digest holds nothing, so it does not report better than no link
+// at all. Both readers accepted this until it was checked: with no segment supplied the
+// link was never parsed, so a receipt withholding it by writing the abbreviated form that
+// section 4 rejects outright verified clean, while omitting the member failed.
+test("a prev_hash that is not a digest is half a chain", async () => {
+  const receipt = read("receipt/example-malformed-prev-hash.json");
+  assert.equal(receipt.prev_hash, "sha256:9c1f...a37b", "the vector should carry the bad link");
+  assert.ok(halfAChain(receipt), "a link that cannot be a digest should read as half a claim");
+  const result = await verifyChain(undefined, receipt);
+  assert.equal(result.verdict, "incomplete");
+  assert.equal(result.state, "failed");
+});
+
 // The JavaScript reader has always kept the document and removed only the detached member,
 // which is why it accepted this while the command line refused it. The vector exists so the
 // two cannot drift apart again without a test saying so.

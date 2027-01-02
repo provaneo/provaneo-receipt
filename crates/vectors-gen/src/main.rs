@@ -232,6 +232,26 @@ fn main() {
     });
     write_json(out.join("receipt/example-wrong-tenant.json"), &other_tenant);
 
+    // A receipt that claims a place in a chain and carries, in place of the link that
+    // would hold it there, the abbreviated digest section 4 tells a verifier to reject.
+    // Signed soundly, so the signature is not the finding: the finding is that
+    // `prev_hash` is not a digest at all. Withholding the link by writing something that
+    // cannot be one is not weaker than omitting the member, so it does not report better
+    // than omitting it would. It carries no anchor, because the chain check is the point.
+    let mut malformed = bodies[2].clone();
+    malformed["prev_hash"] = json!("sha256:9c1f...a37b");
+    let sig: Signature = tenant_key.sign(&jcs::canonicalize(&malformed));
+    malformed["signature"] = json!({
+        "alg": keys::ALG,
+        "key_id": KEY_ID,
+        "value": B64.encode(sig.to_bytes()),
+        "canonicalization": keys::CANONICALIZATION,
+    });
+    write_json(
+        out.join("receipt/example-malformed-prev-hash.json"),
+        &malformed,
+    );
+
     // A chain with a receipt removed: the sequence jumps and the link breaks.
     let gapped: Vec<Value> = signed
         .iter()

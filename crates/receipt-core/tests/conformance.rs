@@ -443,6 +443,37 @@ fn a_position_with_no_link_to_hold_it_is_refused() {
     }
 }
 
+/// A link that cannot be a digest holds nothing, so it does not report better than no link
+/// at all. Section 4 tells a verifier to reject the abbreviated form outright, and the
+/// receipt here carries exactly that in `prev_hash`, soundly signed so the signature is not
+/// the finding. Before this was checked, the reader reported `not checked` and exited 0:
+/// withholding the link by writing gibberish passed where omitting the member failed.
+#[test]
+fn a_prev_hash_that_is_not_a_digest_is_refused() {
+    let r = Receipt::from_json(&vectors("receipt/example-malformed-prev-hash.json"))
+        .expect("receipt");
+    // No segment, which is the case that used to pass: nothing ever parsed the link.
+    let report = verify::verify(&verify::Inputs {
+        receipt: &r,
+        trust_root: Some(&trust_root()),
+        segment: None,
+        checkpoint: None,
+    });
+    let signature = report
+        .checks
+        .iter()
+        .find(|c| c.name == "signature")
+        .expect("signature check");
+    assert_eq!(signature.verdict, "valid", "{report:#?}");
+    let chain = report
+        .checks
+        .iter()
+        .find(|c| c.name == "chain")
+        .expect("chain check");
+    assert_eq!(chain.verdict, "incomplete", "{report:#?}");
+    assert!(!report.passed(), "{report:#?}");
+}
+
 /// A checkpoint carrying a member no published reader models, signed over the document it
 /// really is. Until 0.1.15 the reader rebuilt the signed bytes from the eight fields it
 /// knows and reported this correctly signed checkpoint as one whose signature does not

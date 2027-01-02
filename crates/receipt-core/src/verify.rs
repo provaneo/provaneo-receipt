@@ -208,6 +208,17 @@ fn half_a_chain(r: &Receipt) -> Option<String> {
              link to hold"
                 .to_string(),
         ),
+        // A link that cannot be a digest holds nothing. Section 4 rejects the abbreviated
+        // form outright, and a receipt that withholds the link by writing one is not in a
+        // better position than one that omits the member, so it does not report better.
+        // Parsed here rather than only when a segment is supplied, because otherwise a
+        // single receipt carrying gibberish reads as "not checked" and exits 0.
+        (Some(n), Some(h)) => digest::parse(h).err().map(|e| {
+            format!(
+                "the receipt claims sequence {n} and its prev_hash is not a digest, so nothing \
+                 links it to the receipt before it: {e}"
+            )
+        }),
         _ => None,
     }
 }
