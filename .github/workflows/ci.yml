@@ -75,6 +75,68 @@ jobs:
           grep -q "vectors/trust-root.json" refusal.txt
           grep -q "provaneo-recorder init" refusal.txt
 
+      # The recorder writes receipts.jsonl, one receipt a line, and these two steps are
+      # what keep `verify` usable against it. A library test cannot make either promise:
+      # they are about what the COMMAND does with a file on disk.
+      #
+      # Note what is NOT tested here, because it would have tested nothing: a
+      # receipts.jsonl holding a SINGLE receipt is ordinary valid JSON and always parsed,
+      # fallback or no fallback. The case that reaches the new path is a file that is not
+      # one JSON document — an array, or several lines.
+      - name: verify reads a one-receipt export as a receipt
+        shell: bash
+        run: |
+          set -euo pipefail
+          # A one-element array: not a receipt document, so the old reader refused it,
+          # and an export is one of the two shapes read_segment already accepted.
+          python3 -c "import json; print(json.dumps([json.load(open('vectors/receipt/example-signed.json'))]))" \
+            > export.json
+          cargo run -q -p receipt-cli -- verify export.json \
+            --trust-root vectors/trust-root.json > export.txt 2>&1
+          cat export.txt
+          grep -q "signature" export.txt
+
+      - name: verify refuses a file of many receipts and names a recipe that works
+        # The wrong fix here is to accept the many-receipt file and quietly check one of
+        # them, which would pass an "it works now" test while answering a question nobody
+        # asked and never saying which receipt it picked. So the refusal is asserted, and
+        # so is the presence of the recipe: an error that stops a reader without telling
+        # them what to type is the fault this step exists for.
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' > many.jsonl
+          import json
+          seg = json.load(open("vectors/chain/segment.json"))
+          for receipt in seg:
+              print(json.dumps(receipt))
+          PY
+          lines=$(wc -l < many.jsonl)
+          echo "many.jsonl holds $lines receipts"
+          set +e
+          cargo run -q -p receipt-cli -- verify many.jsonl \
+            --trust-root vectors/trust-root.json > many.txt 2>&1
+          code=$?
+          set -e
+          cat many.txt
+          [ "$code" -ne 0 ] || { echo "a file of $lines receipts must not verify as one"; exit 1; }
+          grep -q "$lines receipts" many.txt
+          grep -q -- "--chain" many.txt
+          grep -q "tail -n 1" many.txt
+          grep -q "Get-Content" many.txt
+
+      # And the recipe that error prints must itself work, or it is a worse dead end than
+      # the one it replaced. Run exactly as the message gives it, in the shell form.
+      - name: the recipe the refusal names actually verifies
+        shell: bash
+        run: |
+          set -euo pipefail
+          tail -n 1 many.jsonl > receipt.json
+          cargo run -q -p receipt-cli -- verify receipt.json \
+            --trust-root vectors/trust-root.json --chain many.jsonl > recipe.txt 2>&1
+          cat recipe.txt
+          grep -q "contiguous" recipe.txt
+
       - name: a key from another tenant is not a valid signature
         shell: bash
         run: |

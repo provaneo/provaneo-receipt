@@ -230,6 +230,28 @@ The same command, with your own files. You need:
   either way, because the proof travels inside the receipt; the checkpoint is what turns
   a recomputed root into a proved one, since a proof names the root it expects.
 
+### If what you have is `receipts.jsonl`
+
+The recorder writes one file, `receipts.jsonl`, with one receipt a line. `verify` checks
+one receipt against the rest, so point it at a single receipt and hand it the whole file
+as the chain. To take the last receipt out:
+
+```
+PowerShell:  Get-Content receipts.jsonl -Tail 1 | Out-File -Encoding utf8 receipt.json
+shell:       tail -n 1 receipts.jsonl > receipt.json
+```
+
+`-Encoding utf8` is not decoration: Windows PowerShell 5.1 writes UTF-16 by default and
+the checker will not read that file. Then:
+
+```
+provaneo verify receipt.json --trust-root trust-root.json --chain receipts.jsonl
+```
+
+`--chain` takes the file as it stands, either as one receipt a line or as a JSON array,
+so it needs nothing done to it. Giving `receipts.jsonl` as the receipt itself refuses,
+and prints these same two commands.
+
 **Take the checkpoint from the log, not from whoever handed you the receipts.** This is
 the one place where a file came from changes what it proves. The three checks above
 inclusion all ask whether the signing key signed something, and the holder of that key can
