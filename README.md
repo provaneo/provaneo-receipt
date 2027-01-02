@@ -224,12 +224,17 @@ for field.
 
 The vectors regenerate identically on every machine: the keys are fixed constants and
 signing follows RFC 6979, so a regeneration that changes a byte is a change in the
-format, and the diff says so. The samples that fail on purpose are every receipt under
+format, and the diff says so. The samples that fail on purpose are every receipt directly under
 `vectors/receipt/` except `example-signed.json` — `example-edited.json`,
 `example-bad-signature.json`, `example-unsigned.json`,
-`example-malformed-prev-hash.json`, `example-wrong-position.json` and
-`example-wrong-tenant.json` — together with `segment-tampered.json` and
-`segment-gap.json`. Each exits 1.
+`example-wrong-position.json` and `example-wrong-tenant.json` — together with
+`segment-tampered.json` and `segment-gap.json`. Each exits 1.
+
+`vectors/receipt/invalid/` holds the samples the published schema itself rejects, which
+today is `example-malformed-prev-hash.json`. They are kept apart because every other
+published vector is expected to validate against the schema and these are expected not
+to: the schema check validates the first set and requires the second to be refused. A
+checker must refuse them too, and this one does.
 
 ## Contributing
 

@@ -143,6 +143,33 @@ jobs:
           npx --yes ajv-cli@5 validate --spec=draft2020 --all-errors \
             -s schema/checkpoint-v1.schema.json -d vectors/anchor/checkpoint.json
 
+      # The other half of the same promise. `vectors/receipt/invalid/` holds receipts the
+      # schema is supposed to REJECT, so validating them alongside the rest would fail the
+      # step above for the right reason in the wrong place, and excluding them quietly
+      # would leave nothing checking that the schema still refuses what it says it
+      # refuses. Each one is validated on its own and the step fails if ajv ACCEPTS it.
+      #
+      # The empty-directory guard is not ceremony: a glob that matches nothing makes a
+      # loop body run zero times, and a check that examines nothing passes. If the last
+      # invalid vector is ever removed, this fails and says so rather than going green.
+      - name: The schema refuses the vectors it is supposed to refuse
+        shell: bash
+        run: |
+          shopt -s nullglob
+          invalid=(vectors/receipt/invalid/*.json)
+          if [ "${#invalid[@]}" -eq 0 ]; then
+            echo "vectors/receipt/invalid/ is empty, so this step checked nothing" >&2
+            exit 1
+          fi
+          for vector in "${invalid[@]}"; do
+            if npx --yes ajv-cli@5 validate --spec=draft2020 --all-errors \
+              -s schema/receipt-v1.schema.json -d "$vector"; then
+              echo "$vector validated against receipt-v1, and it must not" >&2
+              exit 1
+            fi
+            echo "$vector refused, as it should be"
+          done
+
   browser:
     # The verifier compiled for a browser is a build target of the same code, and this is
     # what keeps it one. The parity test runs every case through the command-line reader
@@ -207,7 +234,8 @@ jobs:
         # at the edge of valid input, which is where the interesting cases are.
         run: |
           mkdir -p "$RUNNER_TEMP/seeds"
-          cp vectors/receipt/*.json vectors/chain/*.json vectors/anchor/*.json \
+          cp vectors/receipt/*.json vectors/receipt/invalid/*.json \
+            vectors/chain/*.json vectors/anchor/*.json \
             "$RUNNER_TEMP/seeds/" 2>/dev/null || true
           ls "$RUNNER_TEMP/seeds" | wc -l
 

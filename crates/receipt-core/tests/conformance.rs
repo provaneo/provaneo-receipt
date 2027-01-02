@@ -450,8 +450,8 @@ fn a_position_with_no_link_to_hold_it_is_refused() {
 /// withholding the link by writing gibberish passed where omitting the member failed.
 #[test]
 fn a_prev_hash_that_is_not_a_digest_is_refused() {
-    let r = Receipt::from_json(&vectors("receipt/example-malformed-prev-hash.json"))
-        .expect("receipt");
+    let vector = vectors("receipt/invalid/example-malformed-prev-hash.json");
+    let r = Receipt::from_json(&vector).expect("receipt");
     // No segment, which is the case that used to pass: nothing ever parsed the link.
     let report = verify::verify(&verify::Inputs {
         receipt: &r,

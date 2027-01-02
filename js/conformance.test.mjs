@@ -146,7 +146,7 @@ test("a position with no link to hold it is refused", async () => {
 // link was never parsed, so a receipt withholding it by writing the abbreviated form that
 // section 4 rejects outright verified clean, while omitting the member failed.
 test("a prev_hash that is not a digest is half a chain", async () => {
-  const receipt = read("receipt/example-malformed-prev-hash.json");
+  const receipt = read("receipt/invalid/example-malformed-prev-hash.json");
   assert.equal(receipt.prev_hash, "sha256:9c1f...a37b", "the vector should carry the bad link");
   assert.ok(halfAChain(receipt), "a link that cannot be a digest should read as half a claim");
   const result = await verifyChain(undefined, receipt);
